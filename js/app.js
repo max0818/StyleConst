@@ -7,11 +7,7 @@
 
   function escapeHtml(s) {
     return String(s).replace(/[&<>"']/g, (c) => ({
-      "&": "&amp;",
-      "<": "&lt;",
-      ">": "&gt;",
-      '"': "&quot;",
-      "'": "&#39;"
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
     }[c]));
   }
 
@@ -21,9 +17,7 @@
     document.removeEventListener("keydown", onEsc);
   }
 
-  function onEsc(e) {
-    if (e.key === "Escape") closeModal();
-  }
+  function onEsc(e) { if (e.key === "Escape") closeModal(); }
 
   function openModal({ title, bodyHtml }) {
     closeModal();
@@ -39,15 +33,10 @@
         <div class="modal-body"></div>
       </div>
     `;
-
     $(".modal-title", overlay).textContent = title;
     $(".modal-body", overlay).innerHTML = bodyHtml;
-
-    overlay.addEventListener("click", (e) => {
-      if (e.target === overlay) closeModal();
-    });
+    overlay.addEventListener("click", (e) => { if (e.target === overlay) closeModal(); });
     $(".modal-close", overlay).addEventListener("click", closeModal);
-
     root.appendChild(overlay);
     document.addEventListener("keydown", onEsc);
   }
@@ -74,11 +63,7 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.`;
-
-    openModal({
-      title: "Лицензия MIT",
-      bodyHtml: `<pre>${escapeHtml(text)}</pre>`
-    });
+    openModal({ title: "Лицензия MIT", bodyHtml: `<pre>${escapeHtml(text)}</pre>` });
   }
 
   function showStub(label) {
@@ -92,11 +77,8 @@ SOFTWARE.`;
     $$(".menu button").forEach((btn) => {
       btn.addEventListener("click", () => {
         const id = btn.dataset.menu;
-        if (id === "license") {
-          showLicense();
-        } else {
-          showStub(btn.textContent.trim());
-        }
+        if (id === "license") showLicense();
+        else showStub(btn.textContent.trim());
       });
     });
   }
@@ -114,57 +96,38 @@ SOFTWARE.`;
       code.hidden = isPreview;
     }
 
-    buttons.forEach((btn) => {
-      btn.addEventListener("click", () => setViewMode(btn.dataset.view));
-    });
-
+    buttons.forEach((btn) => btn.addEventListener("click", () => setViewMode(btn.dataset.view)));
     setViewMode(SC.state.ui.viewMode);
   }
 
   function bindFreezeState() {
     const cb = $("#freeze-state");
     const sel = $("#freeze-state-select");
-
     function sync() {
       SC.state.ui.freezeState = cb.checked;
       SC.state.ui.freezeStateName = sel.value;
       sel.disabled = !cb.checked;
     }
-
     cb.addEventListener("change", sync);
     sel.addEventListener("change", sync);
     sync();
   }
 
-  function initPreviewStub() {
-    const frame = $("#preview-frame");
-    frame.srcdoc = `<!doctype html>
-<html lang="ru">
-<head>
-<meta charset="utf-8">
-<style>
-  html, body { margin: 0; height: 100%; }
-  body {
-    background: #0b0b0b;
-    color: #e6e6e6;
-    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-    display: grid;
-    place-items: center;
-  }
-  .hint { opacity: 0.6; font-size: 14px; }
-</style>
-</head>
-<body>
-  <div class="hint">Превью появится на следующем этапе</div>
-</body>
-</html>`;
-  }
-
   function init() {
+    SC.stateHelpers.initElementsState();
+
+    if (!SC.state.ui.selectedCategory && SC.data.elementCategories.length) {
+      SC.state.ui.selectedCategory = SC.data.elementCategories[0].id;
+    }
+
     bindMenu();
     bindViewToggle();
     bindFreezeState();
-    initPreviewStub();
+
+    SC.panels.renderLeft();
+    SC.panels.renderRight();
+    SC.preview.render();
+
     console.log("StyleConst", SC.version, "initialized");
   }
 
