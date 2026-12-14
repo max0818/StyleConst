@@ -24,6 +24,12 @@
 
   let renderTimer = null;
 
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, (c) => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    }[c]));
+  }
+
   function getPrefix() {
     return SC.stateHelpers.getPrefix();
   }
@@ -143,32 +149,123 @@
 </html>`;
   }
 
+  // --- Подсветка синтаксиса CSS ---
+  function highlightValue(rawValue) {
+    let result = escapeHtml(rawValue);
+
+    // Строки
+    result = result.replace(/(&quot;[\s\S]*?&quot;|&#39;[\s\S]*?&#39;)/g,
+      '<span class="tok-string">$1</span>');
+
+    // var(--name)
+    result = result.replace(/var\((--[a-zA-Z0-9_-]+)\)/g,
+      '<span class="tok-fn">var</span>(<span class="tok-var">$1</span>)');
+
+    // Hex-цвета
+    result = result.replace(/(#[0-9a-fA-F]{3,8})\b/g,
+      '<span class="tok-color">$1</span>');
+
+    // Числа с единицами
+    result = result.replace(/(\d+\.?\d*)(px|%|rem|em|vh|vw|deg|s|ms|fr)\b/g,
+      '<span class="tok-number">$1$2</span>');
+
+    return result;
+  }
+
+  function highlightSelector(rawSelector) {
+    let result = escapeHtml(rawSelector);
+
+    // At-rules
+    result = result.replace(/(@[a-z-]+)/g, '<span class="tok-at">$1</span>');
+
+    // Классы
+    result = result.replace(/(\.[a-zA-Z0-9_-]+)/g, '<span class="tok-class">$1</span>');
+
+    // Псевдоклассы и псевдоэлементы
+    result = result.replace(/(:{1,2}[a-z-]+)/g, '<span class="tok-pseudo">$1</span>');
+
+    return result;
+  }
+
+  function highlightLine(line) {
+    if (!line) return "";
+
+    // Комментарий (строка целиком)
+    if (/^\s*\/\*/.test(line)) {
+      return `<span class="tok-comment">${escapeHtml(line)}</span>`;
+    }
+
+    // Строка свойства: whitespace + prop + : + value + ;?
+    const propMatch = line.match(/^(\s*)(--[a-zA-Z0-9_-]+|[a-z-]+)(\s*:\s*)(.*?)(;?)(\s*)$/);
+    if (propMatch) {
+      const [, indent, prop, sep, value, semi] = propMatch;
+      const propClass = prop.startsWith("--") ? "tok-var" : "tok-prop";
+      return (
+        escapeHtml(indent) +
+        `<span class="${propClass}">${escapeHtml(prop)}</span>` +
+        escapeHtml(sep) +
+        highlightValue(value) +
+        `<span class="tok-punct">${escapeHtml(semi)}</span>`
+      );
+    }
+
+    // Строка селектора: ...{
+    const selMatch = line.match(/^([^{}]*)(\{)(\s*)$/);
+    if (selMatch) {
+      const [, sel, brace, tail] = selMatch;
+      return highlightSelector(sel) + `<span class="tok-punct">${brace}</span>` + escapeHtml(tail);
+    }
+
+    // Закрывающая скобка
+    if (/^\s*\}\s*$/.test(line)) {
+      return `<span class="tok-punct">${escapeHtml(line)}</span>`;
+    }
+
+    // Пустая строка или что-то иное
+    return escapeHtml(line);
+  }
+
+  function renderCodeView() {
+    const gutterEl = document.getElementById("code-gutter");
+    const contentEl = document.getElementById("code-content");
+    if (!contentEl) return;
+
+    const css = buildCss();
+    const lines = css.split("\n");
+
+    if (gutterEl) {
+      gutterEl.textContent = lines.map((_, i) => i + 1).join("\n");
+    }
+    contentEl.innerHTML = lines.map(highlightLine).join("\n");
+  }
+
   function renderPreview() {
     const frame = document.getElementById("preview-frame");
-    if (!frame) return;
-    const css = buildCss();
-
-    let updated = false;
-    try {
-      const doc = frame.contentDocument;
-      if (doc) {
-        const styleEl = doc.getElementById("user-styles");
-        if (styleEl) {
-          styleEl.textContent = css;
-          updated = true;
+    if (frame) {
+      const css = buildCss();
+      let updated = false;
+      try {
+        const doc = frame.contentDocument;
+        if (doc) {
+          const styleEl = doc.getElementById("user-styles");
+          if (styleEl) {
+            styleEl.textContent = css;
+            updated = true;
+          }
         }
+      } catch (e) { /* ignore */ }
+      if (!updated) {
+        frame.srcdoc = buildDocument();
       }
-    } catch (e) { /* ignore */ }
-
-    if (!updated) {
-      frame.srcdoc = buildDocument();
     }
+    renderCodeView();
   }
 
   function renderFull() {
     const frame = document.getElementById("preview-frame");
     if (!frame) return;
     frame.srcdoc = buildDocument();
+    renderCodeView();
   }
 
   function scheduleRender() {
@@ -192,6 +289,7 @@
     render: renderPreview,
     renderFull,
     scheduleRender,
+    renderCodeView,
     buildDocument,
     buildDemoHtml,
     buildCss

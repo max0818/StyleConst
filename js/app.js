@@ -146,6 +146,9 @@ SOFTWARE.`;
       const isPreview = mode === "preview";
       frame.hidden = !isPreview;
       code.hidden = isPreview;
+      if (!isPreview && SC.preview && SC.preview.renderCodeView) {
+        SC.preview.renderCodeView();
+      }
     }
 
     buttons.forEach((btn) => btn.addEventListener("click", () => setViewMode(btn.dataset.view)));

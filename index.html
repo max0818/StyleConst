@@ -74,7 +74,10 @@
 
         <div class="preview-area">
           <iframe id="preview-frame" title="Превью"></iframe>
-          <pre id="code-view" class="code-view" hidden><code id="code-content">/* CSS-код появится на следующем этапе */</code></pre>
+          <div id="code-view" class="code-view" hidden>
+            <pre class="code-gutter" id="code-gutter" aria-hidden="true"></pre>
+            <pre class="code-content"><code id="code-content"></code></pre>
+          </div>
         </div>
       </section>
 

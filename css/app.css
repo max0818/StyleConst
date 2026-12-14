@@ -220,18 +220,51 @@ html, body {
 }
 
 .code-view {
-  margin: 0;
-  padding: 16px;
+  display: grid;
+  grid-template-columns: auto 1fr;
   overflow: auto;
   background: #0d0d0d;
   color: #d4d4d4;
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 13px;
   line-height: 1.5;
-  white-space: pre;
 }
 
-.code-view code { font: inherit; }
+.code-gutter {
+  margin: 0;
+  padding: 16px 12px 16px 16px;
+  text-align: right;
+  color: #555;
+  user-select: none;
+  border-right: 1px solid #1e1e1e;
+  background: #0a0a0a;
+  white-space: pre;
+  position: sticky;
+  left: 0;
+  top: 0;
+}
+
+.code-content {
+  margin: 0;
+  padding: 16px;
+  white-space: pre;
+  overflow: visible;
+}
+
+.code-content code { font: inherit; }
+
+/* Простая подсветка синтаксиса CSS */
+.tok-comment { color: #6a9955; font-style: italic; }
+.tok-prop    { color: #9cdcfe; }
+.tok-class   { color: #dcdcaa; }
+.tok-pseudo  { color: #c586c0; }
+.tok-at      { color: #569cd6; }
+.tok-var     { color: #4ec9b0; }
+.tok-number  { color: #b5cea8; }
+.tok-color   { color: #ce9178; }
+.tok-string  { color: #ce9178; }
+.tok-fn      { color: #dcdcaa; }
+.tok-punct   { color: #808080; }
 
 .modal-overlay {
   position: fixed;
