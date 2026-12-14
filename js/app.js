@@ -42,6 +42,25 @@
     document.addEventListener("keydown", onModalEsc);
   }
 
+  function showToast(message, type) {
+    type = type || "info";
+    let root = document.getElementById("toast-root");
+    if (!root) {
+      root = document.createElement("div");
+      root.id = "toast-root";
+      document.body.appendChild(root);
+    }
+    const toast = document.createElement("div");
+    toast.className = "toast toast-" + type;
+    toast.textContent = message;
+    root.appendChild(toast);
+    requestAnimationFrame(() => toast.classList.add("toast-show"));
+    setTimeout(() => {
+      toast.classList.remove("toast-show");
+      setTimeout(() => toast.remove(), 250);
+    }, 3000);
+  }
+
   function showLicense() {
     const text = `MIT License
 
@@ -74,6 +93,65 @@ SOFTWARE.`;
     });
   }
 
+  function openRenameModal() {
+    const current = SC.state.projectTitle;
+    openModal({
+      title: "Название проекта",
+      bodyHtml: `
+        <p style="margin: 0 0 12px 0; color: var(--muted); font-size: 12px; line-height: 1.5;">
+          Префикс CSS-классов и переменная <code>--project-title</code>.
+          Только латиница, цифры и дефис; начинать с буквы; строчные буквы.
+        </p>
+        <input type="text" id="rename-input" value="${escapeHtml(current)}"
+          style="width: 100%; padding: 8px; background: #1a1a1a; border: 1px solid var(--border);
+                 border-radius: 4px; color: var(--text); font-size: 14px;">
+        <div id="rename-error" style="color: #ff6b6b; font-size: 12px; margin-top: 8px; min-height: 16px;"></div>
+        <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px;">
+          <button type="button" data-cancel
+            style="padding: 6px 12px; background: transparent; border: 1px solid var(--border);
+                   color: var(--text); border-radius: 4px; cursor: pointer;">Отмена</button>
+          <button type="button" data-ok
+            style="padding: 6px 12px; background: var(--accent); border: 0; color: #fff;
+                   border-radius: 4px; cursor: pointer;">OK</button>
+        </div>
+      `
+    });
+
+    const root = document.getElementById("modal-root");
+    const input = root.querySelector("#rename-input");
+    const errorEl = root.querySelector("#rename-error");
+    const okBtn = root.querySelector("[data-ok]");
+    const cancelBtn = root.querySelector("[data-cancel]");
+
+    input.focus();
+    input.select();
+
+    function validate(val) {
+      if (!val) return "Введите название";
+      if (!/^[a-z][a-z0-9-]*$/.test(val)) return "Только строчная латиница, цифры и дефис; начинать с буквы";
+      return null;
+    }
+
+    function submit() {
+      const val = input.value.trim();
+      const err = validate(val);
+      if (err) { errorEl.textContent = err; return; }
+      if (val === SC.state.projectTitle) { closeModal(); return; }
+
+      SC.state.projectTitle = val;
+      closeModal();
+      if (SC.history) SC.history.scheduleCommit();
+      if (SC.panels) { SC.panels.renderLeft(); SC.panels.renderRight(); }
+      if (SC.preview && SC.preview.renderFull) SC.preview.renderFull();
+      showToast('Проект переименован в "' + val + '"', "success");
+    }
+
+    okBtn.addEventListener("click", submit);
+    cancelBtn.addEventListener("click", closeModal);
+    input.addEventListener("keydown", (e) => { if (e.key === "Enter") submit(); });
+    input.addEventListener("input", () => { errorEl.textContent = ""; });
+  }
+
   // --- Меню ---
   function closeAllDropdowns() {
     $$(".menu-dropdown").forEach((d) => { d.hidden = true; });
@@ -91,6 +169,10 @@ SOFTWARE.`;
         break;
       case "view-preview": SC.setViewMode("preview"); break;
       case "view-code": SC.setViewMode("code"); break;
+	  case "rename-project": openRenameModal(); break;
+      case "export-css": SC.fileIO.exportCss(); break;
+      case "copy-css": SC.fileIO.copyCss(); break;
+      case "import-css": SC.fileIO.triggerImport(); break;
     }
   }
 
@@ -194,6 +276,8 @@ SOFTWARE.`;
 
   // --- Инициализация ---
   function init() {
+    SC.ui = { openModal, closeModal, showToast };
+
     SC.history.init();
 
     if (!SC.state.ui.selectedCategory && SC.data.elementCategories.length) {

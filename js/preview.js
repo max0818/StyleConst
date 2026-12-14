@@ -66,6 +66,16 @@
     const lines = [];
     lines.push(":root {");
     lines.push(`  --project-title: "${prefix}";`);
+    if (SC.state.variables) {
+      for (const name in SC.state.variables) {
+        if (!Object.prototype.hasOwnProperty.call(SC.state.variables, name)) continue;
+        const v = SC.state.variables[name];
+        if (!v || v.value == null) continue;
+        const val = String(v.value).trim();
+        if (!val) continue;
+        lines.push(`  --user-variable-${name}: ${val};`);
+      }
+    }
     lines.push("}");
 
     const freeze = !!SC.state.ui.freezeState;

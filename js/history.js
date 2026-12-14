@@ -167,6 +167,15 @@
     }
   }
 
+  function forceHistorySnapshot() {
+    const current = getSnapshot();
+    past.push(current);
+    if (past.length > HISTORY_LIMIT) past.shift();
+    future = [];
+    lastCommitted = null;
+    updateHistoryUI();
+  }
+
   function clearStorage() {
     try { localStorage.removeItem(STORAGE_KEY); } catch (e) { /* ignore */ }
   }
@@ -197,6 +206,7 @@
     resetAll,
     scheduleSave,
     saveNow,
+	forceHistorySnapshot,
     clearStorage
   };
 })();
