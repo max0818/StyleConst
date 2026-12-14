@@ -22,6 +22,8 @@
     }
   `;
 
+  let renderTimer = null;
+
   function getPrefix() {
     return SC.stateHelpers.getPrefix();
   }
@@ -39,14 +41,80 @@
     return html;
   }
 
+  function collectProps(stateObj) {
+    const out = {};
+    if (!stateObj) return out;
+    for (const css in stateObj) {
+      if (!Object.prototype.hasOwnProperty.call(stateObj, css)) continue;
+      const rec = stateObj[css];
+      if (!rec || !rec.enabled) continue;
+      const v = rec.value == null ? "" : String(rec.value);
+      if (v.trim() === "") continue;
+      out[css] = v;
+    }
+    return out;
+  }
+
+  function buildCss() {
+    const prefix = getPrefix();
+    const lines = [];
+    lines.push(":root {");
+    lines.push(`  --project-title: "${prefix}";`);
+    lines.push("}");
+
+    const freeze = !!SC.state.ui.freezeState;
+    const freezeName = SC.state.ui.freezeStateName || "base";
+
+    SC.data.elementCategories.forEach((cat) => {
+      cat.elements.forEach((el) => {
+        const elState = SC.state.elements[el.id];
+        if (!elState) return;
+        const selector = `.${prefix}-${el.suffix}`;
+
+        const baseProps = collectProps(elState.states.base);
+        let merged = { ...baseProps };
+
+        if (freeze && freezeName !== "base" && elState.enabledStates[freezeName]) {
+          const frozenProps = collectProps(elState.states[freezeName]);
+          merged = { ...merged, ...frozenProps };
+        }
+
+        if (Object.keys(merged).length) {
+          lines.push(`${selector} {`);
+          for (const k in merged) {
+            lines.push(`  ${k}: ${merged[k]};`);
+          }
+          lines.push("}");
+        }
+
+        ["hover", "active", "focus"].forEach((ps) => {
+          if (!elState.enabledStates[ps]) return;
+          if (freeze && ps === freezeName) return;
+          const props = collectProps(elState.states[ps]);
+          if (Object.keys(props).length) {
+            lines.push(`${selector}:${ps} {`);
+            for (const k in props) {
+              lines.push(`  ${k}: ${props[k]};`);
+            }
+            lines.push("}");
+          }
+        });
+      });
+    });
+
+    return lines.join("\n");
+  }
+
   function buildDocument() {
     const prefix = getPrefix();
     const prefixJson = JSON.stringify(prefix + "-");
+    const userCss = buildCss();
     return `<!doctype html>
 <html lang="ru">
 <head>
 <meta charset="utf-8">
 <style>${BASE_STYLES}</style>
+<style id="user-styles">${userCss}</style>
 </head>
 <body>${buildDemoHtml()}
 <script>
@@ -78,7 +146,37 @@
   function renderPreview() {
     const frame = document.getElementById("preview-frame");
     if (!frame) return;
+    const css = buildCss();
+
+    let updated = false;
+    try {
+      const doc = frame.contentDocument;
+      if (doc) {
+        const styleEl = doc.getElementById("user-styles");
+        if (styleEl) {
+          styleEl.textContent = css;
+          updated = true;
+        }
+      }
+    } catch (e) { /* ignore */ }
+
+    if (!updated) {
+      frame.srcdoc = buildDocument();
+    }
+  }
+
+  function renderFull() {
+    const frame = document.getElementById("preview-frame");
+    if (!frame) return;
     frame.srcdoc = buildDocument();
+  }
+
+  function scheduleRender() {
+    if (renderTimer) clearTimeout(renderTimer);
+    renderTimer = setTimeout(() => {
+      renderTimer = null;
+      renderPreview();
+    }, 120);
   }
 
   window.addEventListener("message", (e) => {
@@ -92,7 +190,10 @@
 
   SC.preview = {
     render: renderPreview,
-    buildDocument: buildDocument,
-    buildDemoHtml: buildDemoHtml
+    renderFull,
+    scheduleRender,
+    buildDocument,
+    buildDemoHtml,
+    buildCss
   };
 })();

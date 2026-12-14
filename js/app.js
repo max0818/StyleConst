@@ -107,6 +107,7 @@ SOFTWARE.`;
       SC.state.ui.freezeState = cb.checked;
       SC.state.ui.freezeStateName = sel.value;
       sel.disabled = !cb.checked;
+      if (SC.preview && SC.preview.scheduleRender) SC.preview.scheduleRender();
     }
     cb.addEventListener("change", sync);
     sel.addEventListener("change", sync);

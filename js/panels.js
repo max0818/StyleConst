@@ -1,7 +1,6 @@
 (function () {
   "use strict";
   const SC = window.StyleConst;
-  const $ = (sel, root = document) => root.querySelector(sel);
 
   const PSEUDO_STATES = [
     { id: "base", label: "по умолчанию", checkbox: false },
@@ -17,7 +16,7 @@
   }
 
   function renderLeftPanel() {
-    const container = $("#element-tree");
+    const container = document.getElementById("element-tree");
     if (!container) return;
     container.innerHTML = "";
 
@@ -35,14 +34,13 @@
         SC.state.ui.selectedCategory = cat.id;
         renderLeftPanel();
         renderRightPanel();
-        SC.preview && SC.preview.render();
       });
       container.appendChild(btn);
     });
   }
 
   function renderRightPanel() {
-    const container = $("#property-list");
+    const container = document.getElementById("property-list");
     if (!container) return;
     container.innerHTML = "";
 
@@ -96,16 +94,27 @@
         propsContainer.className = "state-properties";
         propsContainer.dataset.elementId = el.id;
         propsContainer.dataset.state = ps.id;
-        propsContainer.innerHTML = `<div class="empty small">Свойства появятся на следующем этапе</div>`;
         stateDetails.appendChild(propsContainer);
+
+        if (ps.id === "base") {
+          propsContainer.appendChild(SC.controls.buildPropsForState(el.id, "base"));
+        } else if (elState.enabledStates[ps.id]) {
+          propsContainer.appendChild(SC.controls.buildPropsForState(el.id, ps.id));
+        }
 
         if (ps.checkbox) {
           const cb = stateSummary.querySelector("input.state-checkbox");
           cb.addEventListener("click", (e) => e.stopPropagation());
           cb.addEventListener("change", () => {
             elState.enabledStates[ps.id] = cb.checked;
-            if (cb.checked) stateDetails.open = true;
-            SC.preview && SC.preview.render();
+            if (cb.checked) {
+              stateDetails.open = true;
+              propsContainer.innerHTML = "";
+              propsContainer.appendChild(SC.controls.buildPropsForState(el.id, ps.id));
+            } else {
+              propsContainer.innerHTML = "";
+            }
+            if (SC.preview && SC.preview.scheduleRender) SC.preview.scheduleRender();
           });
         }
 
@@ -127,7 +136,6 @@
       SC.state.ui.selectedCategory = cat.id;
       renderLeftPanel();
       renderRightPanel();
-      SC.preview && SC.preview.render();
     }
 
     const detail = document.querySelector(`.element-details[data-element-id="${elId}"]`);
