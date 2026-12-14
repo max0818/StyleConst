@@ -173,6 +173,7 @@ SOFTWARE.`;
       case "export-css": SC.fileIO.exportCss(); break;
       case "copy-css": SC.fileIO.copyCss(); break;
       case "import-css": SC.fileIO.triggerImport(); break;
+	  case "open-variables": SC.variables.open(); break;
     }
   }
 

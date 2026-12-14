@@ -56,6 +56,9 @@
         name.textContent = prop.css;
         name.title = prop.css;
 
+        const valueWrap = document.createElement("div");
+        valueWrap.className = "prop-value-wrap";
+
         const input = document.createElement("input");
         input.type = "text";
         input.className = "prop-value";
@@ -63,6 +66,26 @@
         input.value = value;
         input.disabled = !enabled;
         input.dataset.css = prop.css;
+
+        const moreBtn = document.createElement("button");
+        moreBtn.type = "button";
+        moreBtn.className = "btn-more";
+        moreBtn.textContent = "…";
+        moreBtn.title = "Открыть редактор значений";
+        moreBtn.disabled = !enabled;
+        moreBtn.addEventListener("click", () => {
+          SC.valueModal.open({
+            initialValue: input.value,
+            onApply: (val) => {
+              input.value = val;
+              stateObj[prop.css] = { enabled: true, value: val };
+              if (SC.notifyChange) SC.notifyChange();
+            }
+          });
+        });
+
+        valueWrap.appendChild(input);
+        valueWrap.appendChild(moreBtn);
 
         cb.addEventListener("change", () => {
           const cur = stateObj[prop.css] || {};
@@ -72,6 +95,7 @@
           }
           stateObj[prop.css] = newRec;
           input.disabled = !cb.checked;
+		  moreBtn.disabled = !cb.checked;
           if (cb.checked) input.value = newRec.value;
           row.classList.toggle("enabled", cb.checked);
           if (SC.notifyChange) SC.notifyChange();
@@ -84,7 +108,7 @@
 
         row.appendChild(cb);
         row.appendChild(name);
-        row.appendChild(input);
+        row.appendChild(valueWrap);
         list.appendChild(row);
       });
 
