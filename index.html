@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>StyleConst</title>
+  <link rel="stylesheet" href="css/app.css">
+  <script defer src="js/namespace.js"></script>
+  <script defer src="js/app.js"></script>
+</head>
+<body>
+  <div id="app">
+    <header class="topbar">
+      <div class="brand">StyleConst</div>
+      <nav class="menu" aria-label="Главное меню">
+        <button type="button" data-menu="file">Файл</button>
+        <button type="button" data-menu="edit">Правка</button>
+        <button type="button" data-menu="view">Вид</button>
+        <button type="button" data-menu="license">Лицензия</button>
+      </nav>
+    </header>
+
+    <main class="workspace">
+      <aside class="panel panel-left">
+        <div class="panel-title">Категории элементов</div>
+        <div id="element-tree">
+          <div class="empty">Категории появятся на следующем этапе</div>
+        </div>
+      </aside>
+
+      <section class="panel panel-center">
+        <div class="preview-toolbar">
+          <label>
+            <input type="checkbox" id="freeze-state">
+            Зафиксировать состояние
+          </label>
+          <select id="freeze-state-select" disabled>
+            <option value="base">по умолчанию</option>
+            <option value="hover">:hover</option>
+            <option value="active">:active</option>
+            <option value="focus">:focus</option>
+          </select>
+
+          <div class="view-toggle" role="group" aria-label="Режим просмотра">
+            <button type="button" data-view="preview" class="active">Превью</button>
+            <button type="button" data-view="code">CSS-код</button>
+          </div>
+        </div>
+
+        <div class="preview-area">
+          <iframe id="preview-frame" title="Превью"></iframe>
+          <pre id="code-view" class="code-view" hidden><code id="code-content">/* CSS-код появится на следующем этапе */</code></pre>
+        </div>
+      </section>
+
+      <aside class="panel panel-right">
+        <div class="panel-title">Свойства CSS</div>
+        <div id="property-list">
+          <div class="empty">Свойства появятся на следующем этапе</div>
+        </div>
+      </aside>
+    </main>
+
+    <div id="modal-root"></div>
+  </div>
+</body>
+</html>
