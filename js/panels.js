@@ -114,7 +114,7 @@
             } else {
               propsContainer.innerHTML = "";
             }
-            if (SC.preview && SC.preview.scheduleRender) SC.preview.scheduleRender();
+            if (SC.notifyChange) SC.notifyChange();
           });
         }
 

@@ -42,12 +42,17 @@ html, body {
   letter-spacing: 0.2px;
 }
 
+.topbar { position: relative; }
+
 .menu {
   display: flex;
   gap: 4px;
+  position: relative;
 }
 
-.menu button {
+.menu-item { position: relative; }
+
+.menu-btn {
   background: transparent;
   border: 0;
   color: var(--text);
@@ -56,8 +61,47 @@ html, body {
   cursor: pointer;
   font-size: 13px;
 }
+.menu-btn:hover, .menu-btn.open { background: #1c1c1c; }
 
-.menu button:hover { background: #1c1c1c; }
+.menu-dropdown {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  background: #1a1a1a;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  min-width: 220px;
+  padding: 4px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+  z-index: 100;
+}
+.menu-dropdown button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  text-align: left;
+  padding: 6px 10px;
+  background: transparent;
+  border: 0;
+  color: var(--text);
+  font-size: 13px;
+  cursor: pointer;
+  border-radius: 3px;
+  gap: 16px;
+}
+.menu-dropdown button:hover:not(:disabled) { background: #2a2a2a; }
+.menu-dropdown button:disabled { opacity: 0.4; cursor: not-allowed; }
+.menu-dropdown .shortcut {
+  color: var(--muted);
+  font-size: 11px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+.menu-dropdown hr {
+  border: 0;
+  border-top: 1px solid var(--border);
+  margin: 4px 0;
+}
 
 .workspace {
   flex: 1;

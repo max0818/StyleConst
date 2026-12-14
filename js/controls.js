@@ -74,12 +74,12 @@
           input.disabled = !cb.checked;
           if (cb.checked) input.value = newRec.value;
           row.classList.toggle("enabled", cb.checked);
-          if (SC.preview && SC.preview.scheduleRender) SC.preview.scheduleRender();
+          if (SC.notifyChange) SC.notifyChange();
         });
 
         input.addEventListener("input", () => {
           stateObj[prop.css] = { enabled: true, value: input.value };
-          if (SC.preview && SC.preview.scheduleRender) SC.preview.scheduleRender();
+          if (SC.notifyChange) SC.notifyChange();
         });
 
         row.appendChild(cb);

@@ -11,13 +11,14 @@
     }[c]));
   }
 
+  // --- Модалки ---
   function closeModal() {
     const root = $("#modal-root");
     if (root) root.innerHTML = "";
-    document.removeEventListener("keydown", onEsc);
+    document.removeEventListener("keydown", onModalEsc);
   }
 
-  function onEsc(e) { if (e.key === "Escape") closeModal(); }
+  function onModalEsc(e) { if (e.key === "Escape") closeModal(); }
 
   function openModal({ title, bodyHtml }) {
     closeModal();
@@ -38,7 +39,7 @@
     overlay.addEventListener("click", (e) => { if (e.target === overlay) closeModal(); });
     $(".modal-close", overlay).addEventListener("click", closeModal);
     root.appendChild(overlay);
-    document.addEventListener("keydown", onEsc);
+    document.addEventListener("keydown", onModalEsc);
   }
 
   function showLicense() {
@@ -73,16 +74,67 @@ SOFTWARE.`;
     });
   }
 
+  // --- Меню ---
+  function closeAllDropdowns() {
+    $$(".menu-dropdown").forEach((d) => { d.hidden = true; });
+    $$(".menu-btn").forEach((b) => b.classList.remove("open"));
+  }
+
+  function handleAction(action) {
+    switch (action) {
+      case "undo": SC.history.undo(); break;
+      case "redo": SC.history.redo(); break;
+      case "reset-all":
+        if (confirm("Сбросить все стили и переменные? Действие можно отменить (Ctrl+Z).")) {
+          SC.history.resetAll();
+        }
+        break;
+      case "view-preview": SC.setViewMode("preview"); break;
+      case "view-code": SC.setViewMode("code"); break;
+    }
+  }
+
   function bindMenu() {
-    $$(".menu button").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const id = btn.dataset.menu;
-        if (id === "license") showLicense();
-        else showStub(btn.textContent.trim());
-      });
+    const menu = $(".menu");
+    if (!menu) return;
+
+    menu.addEventListener("click", (e) => {
+      const btn = e.target.closest(".menu-btn");
+      if (btn) {
+        const item = btn.closest(".menu-item");
+        const dropdown = item.querySelector(".menu-dropdown");
+        if (!dropdown) {
+          const menuId = item.dataset.menu;
+          if (menuId === "license") showLicense();
+          else showStub(btn.textContent.trim());
+          closeAllDropdowns();
+          return;
+        }
+        const isOpen = !dropdown.hidden;
+        closeAllDropdowns();
+        if (!isOpen) {
+          dropdown.hidden = false;
+          btn.classList.add("open");
+        }
+        return;
+      }
+      const actionBtn = e.target.closest("[data-action]");
+      if (actionBtn) {
+        handleAction(actionBtn.dataset.action);
+        closeAllDropdowns();
+      }
+    });
+
+    document.addEventListener("click", (e) => {
+      if (!menu.contains(e.target)) closeAllDropdowns();
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") closeAllDropdowns();
     });
   }
 
+  // --- Переключатель Превью / CSS-код ---
   function bindViewToggle() {
     const buttons = $$(".view-toggle button");
     const frame = $("#preview-frame");
@@ -97,25 +149,49 @@ SOFTWARE.`;
     }
 
     buttons.forEach((btn) => btn.addEventListener("click", () => setViewMode(btn.dataset.view)));
+    SC.setViewMode = setViewMode;
     setViewMode(SC.state.ui.viewMode);
   }
 
+  // --- Заморозка состояния ---
   function bindFreezeState() {
     const cb = $("#freeze-state");
     const sel = $("#freeze-state-select");
+
+    cb.checked = !!SC.state.ui.freezeState;
+    sel.value = SC.state.ui.freezeStateName || "base";
+    sel.disabled = !cb.checked;
+
     function sync() {
       SC.state.ui.freezeState = cb.checked;
       SC.state.ui.freezeStateName = sel.value;
       sel.disabled = !cb.checked;
+      if (SC.history) SC.history.scheduleSave();
       if (SC.preview && SC.preview.scheduleRender) SC.preview.scheduleRender();
     }
+
     cb.addEventListener("change", sync);
     sel.addEventListener("change", sync);
-    sync();
   }
 
+  // --- Горячие клавиши ---
+  function bindKeyboardShortcuts() {
+    document.addEventListener("keydown", (e) => {
+      if (!(e.ctrlKey || e.metaKey)) return;
+      const key = e.key.toLowerCase();
+      if (key === "z" && !e.shiftKey) {
+        e.preventDefault();
+        SC.history.undo();
+      } else if (key === "y" || (key === "z" && e.shiftKey)) {
+        e.preventDefault();
+        SC.history.redo();
+      }
+    });
+  }
+
+  // --- Инициализация ---
   function init() {
-    SC.stateHelpers.initElementsState();
+    SC.history.init();
 
     if (!SC.state.ui.selectedCategory && SC.data.elementCategories.length) {
       SC.state.ui.selectedCategory = SC.data.elementCategories[0].id;
@@ -124,6 +200,7 @@ SOFTWARE.`;
     bindMenu();
     bindViewToggle();
     bindFreezeState();
+    bindKeyboardShortcuts();
 
     SC.panels.renderLeft();
     SC.panels.renderRight();
