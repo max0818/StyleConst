@@ -20,6 +20,9 @@
       text-transform: uppercase; letter-spacing: 0.8px;
       color: #888; font-weight: 600;
     }
+	.demo-form-row {
+      margin-bottom: 10px;
+    }
   `;
 
   let renderTimer = null;

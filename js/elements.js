@@ -165,49 +165,75 @@
   <fieldset class="mystyle-fieldset">
     <legend class="mystyle-legend">Форма</legend>
 
-    <label class="mystyle-label" for="sc-input-text">Текстовое поле</label>
-    <input class="mystyle-input-text" id="sc-input-text" type="text" placeholder="Введите текст">
+    <div class="demo-form-row">
+      <label class="mystyle-label" for="sc-input-text">Текстовое поле</label><br>
+      <input class="mystyle-input-text" id="sc-input-text" type="text" placeholder="Введите текст">
+    </div>
 
-    <label class="mystyle-label" for="sc-input-password">Пароль</label>
-    <input class="mystyle-input-password" id="sc-input-password" type="password" placeholder="••••••">
+    <div class="demo-form-row">
+      <label class="mystyle-label" for="sc-input-password">Пароль</label><br>
+      <input class="mystyle-input-password" id="sc-input-password" type="password" placeholder="••••••">
+    </div>
 
-    <label class="mystyle-label" for="sc-input-email">Email</label>
-    <input class="mystyle-input-email" id="sc-input-email" type="email" placeholder="mail@example.com">
+    <div class="demo-form-row">
+      <label class="mystyle-label" for="sc-input-email">Email</label><br>
+      <input class="mystyle-input-email" id="sc-input-email" type="email" placeholder="mail@example.com">
+    </div>
 
-    <label class="mystyle-label" for="sc-input-number">Число</label>
-    <input class="mystyle-input-number" id="sc-input-number" type="number" value="42">
+    <div class="demo-form-row">
+      <label class="mystyle-label" for="sc-input-number">Число</label><br>
+      <input class="mystyle-input-number" id="sc-input-number" type="number" value="42">
+    </div>
 
-    <label class="mystyle-label" for="sc-input-range">Диапазон</label>
-    <input class="mystyle-input-range" id="sc-input-range" type="range" value="50">
+    <div class="demo-form-row">
+      <label class="mystyle-label" for="sc-input-range">Диапазон</label><br>
+      <input class="mystyle-input-range" id="sc-input-range" type="range" value="50">
+    </div>
 
-    <label class="mystyle-label">
-      <input class="mystyle-input-checkbox" type="checkbox"> Чекбокс
-    </label>
+    <div class="demo-form-row">
+      <label class="mystyle-label">
+        <input class="mystyle-input-checkbox" type="checkbox"> Чекбокс
+      </label>
+    </div>
 
-    <label class="mystyle-label">
-      <input class="mystyle-input-radio" type="radio"> Радио
-    </label>
+    <div class="demo-form-row">
+      <label class="mystyle-label">
+        <input class="mystyle-input-radio" type="radio"> Радио
+      </label>
+    </div>
 
-    <label class="mystyle-label" for="sc-input-color">Цвет</label>
-    <input class="mystyle-input-color" id="sc-input-color" type="color" value="#4f8cff">
+    <div class="demo-form-row">
+      <label class="mystyle-label" for="sc-input-color">Цвет</label><br>
+      <input class="mystyle-input-color" id="sc-input-color" type="color" value="#4f8cff">
+    </div>
 
-    <label class="mystyle-label" for="sc-input-date">Дата</label>
-    <input class="mystyle-input-date" id="sc-input-date" type="date">
+    <div class="demo-form-row">
+      <label class="mystyle-label" for="sc-input-date">Дата</label><br>
+      <input class="mystyle-input-date" id="sc-input-date" type="date">
+    </div>
 
-    <label class="mystyle-label" for="sc-input-search">Поиск</label>
-    <input class="mystyle-input-search" id="sc-input-search" type="search" placeholder="Поиск...">
+    <div class="demo-form-row">
+      <label class="mystyle-label" for="sc-input-search">Поиск</label><br>
+      <input class="mystyle-input-search" id="sc-input-search" type="search" placeholder="Поиск...">
+    </div>
 
-    <label class="mystyle-label" for="sc-textarea">Многострочное поле</label>
-    <textarea class="mystyle-textarea" id="sc-textarea" rows="3">Текст</textarea>
+    <div class="demo-form-row">
+      <label class="mystyle-label" for="sc-textarea">Многострочное поле</label><br>
+      <textarea class="mystyle-textarea" id="sc-textarea" rows="3">Текст</textarea>
+    </div>
 
-    <label class="mystyle-label" for="sc-select">Выпадающий список</label>
-    <select class="mystyle-select" id="sc-select">
-      <option class="mystyle-option">Вариант 1</option>
-      <option class="mystyle-option">Вариант 2</option>
-    </select>
+    <div class="demo-form-row">
+      <label class="mystyle-label" for="sc-select">Выпадающий список</label><br>
+      <select class="mystyle-select" id="sc-select">
+        <option class="mystyle-option">Вариант 1</option>
+        <option class="mystyle-option">Вариант 2</option>
+      </select>
+    </div>
 
-    <button class="mystyle-button" type="button">Кнопка</button>
-    <input class="mystyle-input-submit" type="submit" value="Отправить">
+    <div class="demo-form-row">
+      <button class="mystyle-button" type="button">Кнопка</button>
+      <input class="mystyle-input-submit" type="submit" value="Отправить">
+    </div>
   </fieldset>
 </form>
 `
