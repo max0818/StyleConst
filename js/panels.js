@@ -85,6 +85,9 @@
         SC.state.ui.selectedCategory = cat.id;
         renderLeftPanel();
         renderRightPanel();
+        if (SC.preview && SC.preview.scrollToCategory) {
+          SC.preview.scrollToCategory(cat.id);
+        }
       });
       container.appendChild(btn);
     });

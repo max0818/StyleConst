@@ -246,7 +246,6 @@
 
     return {
       el: wrap, getValue,
-      getPreview: () => ({ style: { padding: getValue() || "0" }, text: "Aa", className: "preview-text" }),
       setOnUpdate: (fn) => { updateResult = fn; }
     };
   }
@@ -596,7 +595,7 @@
     };
   }
 
-  function openValueModal({ initialValue, onApply, title }) {
+  function openValueModal({ initialValue, onApply, title, onClose }) {
     const bodyHtml = `
       <div class="value-modal-tabs"></div>
       <div class="value-modal-content"></div>
@@ -609,7 +608,7 @@
         <button type="button" class="btn-primary apply-btn">Применить</button>
       </div>
     `;
-    SC.ui.openModal({ title: title || "Выбор значения", bodyHtml });
+    SC.ui.openModal({ title: title || "Выбор значения", bodyHtml, onClose });
 
     const root = document.getElementById("modal-root");
     const modal = root.querySelector(".modal");
@@ -620,6 +619,7 @@
     const resultInput = modal.querySelector(".value-modal-result");
     const applyBtn = modal.querySelector(".apply-btn");
     const previewBox = modal.querySelector("#value-preview-box");
+	const previewWrap = modal.querySelector(".value-modal-preview-wrap");
 
     const tabBuilders = {
       color: buildColorTab,
@@ -675,6 +675,8 @@
       if (!inst) return;
       const val = inst.getValue();
       resultInput.value = val;
+      const hasPreview = typeof inst.getPreview === "function";
+      if (previewWrap) previewWrap.hidden = !hasPreview;
       updatePreview(val);
     }
 

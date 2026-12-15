@@ -19,6 +19,15 @@
     const addBtn = root.querySelector("#add-variable");
     const closeBtn = root.querySelector("#close-variables");
 
+    function validateVariableName(newName, oldName) {
+      if (!newName) return "Имя переменной не может быть пустым";
+      if (!/^[a-z][a-z0-9-]*$/.test(newName)) return "Только строчная латиница, цифры и дефис; начинать с буквы";
+      if (newName !== oldName && Object.prototype.hasOwnProperty.call(SC.state.variables, newName)) {
+        return "Переменная с таким именем уже существует";
+      }
+      return null;
+    }
+
     function renderList() {
       listEl.innerHTML = "";
       const names = Object.keys(SC.state.variables);
@@ -58,21 +67,40 @@
         removeBtn.textContent = "×";
         removeBtn.title = "Удалить";
 
+        nameInput.addEventListener("input", () => {
+          const err = validateVariableName(nameInput.value.trim(), nameInput.dataset.oldName);
+          if (err) {
+            nameInput.classList.add("invalid");
+            nameInput.title = err;
+          } else {
+            nameInput.classList.remove("invalid");
+            nameInput.removeAttribute("title");
+          }
+        });
+
         nameInput.addEventListener("change", () => {
           const newName = nameInput.value.trim();
           const oldName = nameInput.dataset.oldName;
-          if (newName === oldName) return;
-          if (!/^[a-z][a-z0-9-]*$/.test(newName) || SC.state.variables[newName]) {
-            nameInput.classList.add("invalid");
+          if (newName === oldName) {
+            nameInput.classList.remove("invalid");
+            nameInput.removeAttribute("title");
+            return;
+          }
+          const err = validateVariableName(newName, oldName);
+          if (err) {
+            if (SC.ui && SC.ui.showToast) SC.ui.showToast(err, "error");
+            nameInput.value = oldName;
+            nameInput.classList.remove("invalid");
+            nameInput.removeAttribute("title");
             return;
           }
           nameInput.classList.remove("invalid");
+          nameInput.removeAttribute("title");
           SC.state.variables[newName] = SC.state.variables[oldName];
           delete SC.state.variables[oldName];
           nameInput.dataset.oldName = newName;
           if (SC.notifyChange) SC.notifyChange();
         });
-        nameInput.addEventListener("input", () => nameInput.classList.remove("invalid"));
 
         valueInput.addEventListener("input", () => {
           SC.state.variables[nameInput.dataset.oldName] = { value: valueInput.value };
@@ -86,7 +114,8 @@
               valueInput.value = val;
               SC.state.variables[nameInput.dataset.oldName] = { value: val };
               if (SC.notifyChange) SC.notifyChange();
-            }
+            },
+            onClose: () => openVariablesModal()
           });
         });
 

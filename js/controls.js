@@ -142,7 +142,6 @@
 
       const group = document.createElement("details");
       group.className = "prop-group";
-      group.open = true;
 
       const summary = document.createElement("summary");
       summary.className = "prop-group-summary";

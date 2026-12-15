@@ -234,6 +234,19 @@
     contentEl.innerHTML = lines.map(highlightLine).join("\n");
   }
 
+  function scrollToCategory(categoryId) {
+    const frame = document.getElementById("preview-frame");
+    if (!frame) return;
+    try {
+      const doc = frame.contentDocument;
+      if (!doc) return;
+      const section = doc.querySelector('.demo-section[data-category="' + categoryId + '"]');
+      if (section && section.scrollIntoView) {
+        section.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    } catch (e) { /* ignore */ }
+  }
+
   function renderPreview() {
     const frame = document.getElementById("preview-frame");
     if (frame) {
@@ -313,6 +326,7 @@
     buildCss,
     getElementCss,
     updateBg,
-    printPreview
+    printPreview,
+    scrollToCategory
   };
 })();

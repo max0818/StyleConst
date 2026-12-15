@@ -11,15 +11,22 @@
     }[c]));
   }
 
+  let currentOnClose = null;
+
   function closeModal() {
+    const cb = currentOnClose;
+    currentOnClose = null;
     const root = $("#modal-root");
     if (root) root.innerHTML = "";
     document.removeEventListener("keydown", onModalEsc);
+    if (typeof cb === "function") cb();
   }
+
   function onModalEsc(e) { if (e.key === "Escape") closeModal(); }
 
-  function openModal({ title, bodyHtml }) {
+  function openModal({ title, bodyHtml, onClose }) {
     closeModal();
+    currentOnClose = typeof onClose === "function" ? onClose : null;
     const root = $("#modal-root");
     const overlay = document.createElement("div");
     overlay.className = "modal-overlay";
@@ -166,8 +173,6 @@ SOFTWARE.`;
           SC.history.resetAll();
         }
         break;
-      case "view-preview": SC.setViewMode("preview"); break;
-      case "view-code": SC.setViewMode("code"); break;
       case "rename-project": openRenameModal(); break;
       case "export-css": SC.fileIO.exportCss(); break;
       case "copy-css": SC.fileIO.copyCss(); break;
@@ -241,9 +246,16 @@ SOFTWARE.`;
   function bindFreezeState() {
     const cb = $("#freeze-state");
     const sel = $("#freeze-state-select");
+    const allowed = ["hover", "active", "focus"];
+
+    let fn = SC.state.ui.freezeStateName;
+    if (!allowed.includes(fn)) {
+      fn = "hover";
+      SC.state.ui.freezeStateName = fn;
+    }
 
     cb.checked = !!SC.state.ui.freezeState;
-    sel.value = SC.state.ui.freezeStateName || "base";
+    sel.value = fn;
     sel.disabled = !cb.checked;
 
     function sync() {

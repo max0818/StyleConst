@@ -5,7 +5,7 @@ window.StyleConst = {
     ui: {
       viewMode: "preview",
       freezeState: false,
-      freezeStateName: "base",
+      freezeStateName: "hover",
       previewBg: "light",
       rightSearch: "",
       leftSearch: ""

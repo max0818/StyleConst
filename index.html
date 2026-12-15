@@ -26,13 +26,6 @@
         <span class="brand-project" id="brand-project">mystyle</span>
       </div>
       <nav class="menu" aria-label="Главное меню">
-        <div class="menu-item" data-menu="project">
-          <button type="button" class="menu-btn">Проект</button>
-          <div class="menu-dropdown" hidden>
-            <button type="button" data-action="rename-project">Название проекта…</button>
-            <button type="button" data-action="open-variables">Переменные…</button>
-          </div>
-        </div>
         <div class="menu-item" data-menu="file">
           <button type="button" class="menu-btn">Файл</button>
           <div class="menu-dropdown" hidden>
@@ -44,6 +37,13 @@
             <button type="button" data-action="print-preview">Печать / PDF</button>
           </div>
         </div>
+        <div class="menu-item" data-menu="project">
+          <button type="button" class="menu-btn">Проект</button>
+          <div class="menu-dropdown" hidden>
+            <button type="button" data-action="rename-project">Название проекта…</button>
+            <button type="button" data-action="open-variables">Переменные…</button>
+          </div>
+        </div>
         <div class="menu-item" data-menu="edit">
           <button type="button" class="menu-btn">Правка</button>
           <div class="menu-dropdown" hidden>
@@ -51,13 +51,6 @@
             <button type="button" data-action="redo">Повторить <span class="shortcut">Ctrl+Y</span></button>
             <hr>
             <button type="button" data-action="reset-all">Сбросить всё</button>
-          </div>
-        </div>
-        <div class="menu-item" data-menu="view">
-          <button type="button" class="menu-btn">Вид</button>
-          <div class="menu-dropdown" hidden>
-            <button type="button" data-action="view-preview">Превью</button>
-            <button type="button" data-action="view-code">CSS-код</button>
           </div>
         </div>
         <div class="menu-item" data-menu="license">
@@ -82,7 +75,6 @@
             Зафиксировать состояние
           </label>
           <select id="freeze-state-select" disabled>
-            <option value="base">по умолчанию</option>
             <option value="hover">:hover</option>
             <option value="active">:active</option>
             <option value="focus">:focus</option>

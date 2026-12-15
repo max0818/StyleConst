@@ -160,7 +160,11 @@
       if (data.ui) {
         if (data.ui.selectedCategory) SC.state.ui.selectedCategory = data.ui.selectedCategory;
         if (typeof data.ui.freezeState === "boolean") SC.state.ui.freezeState = data.ui.freezeState;
-        if (data.ui.freezeStateName) SC.state.ui.freezeStateName = data.ui.freezeStateName;
+        if (data.ui.freezeStateName) {
+          SC.state.ui.freezeStateName = ["hover", "active", "focus"].includes(data.ui.freezeStateName)
+            ? data.ui.freezeStateName
+            : "hover";
+        }
       }
       return true;
     } catch (e) {
@@ -192,7 +196,9 @@
       SC.state.variables = SC.state.variables || {};
       SC.state.ui = SC.state.ui || {};
       if (typeof SC.state.ui.freezeState !== "boolean") SC.state.ui.freezeState = false;
-      if (!SC.state.ui.freezeStateName) SC.state.ui.freezeStateName = "base";
+      if (!["hover", "active", "focus"].includes(SC.state.ui.freezeStateName)) {
+        SC.state.ui.freezeStateName = "hover";
+      }
 
       const loaded = loadFromStorage();
       SC.stateHelpers.initElementsState();
