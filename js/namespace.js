@@ -8,7 +8,9 @@ window.StyleConst = {
       freezeStateName: "hover",
       previewBg: "light",
       rightSearch: "",
-      leftSearch: ""
+      leftSearch: "",
+      leftCollapsed: false,
+      rightCollapsed: false
     }
   }
 };

@@ -61,7 +61,10 @@
 
     <main class="workspace">
       <aside class="panel panel-left">
-        <div class="panel-title"><span>Категории элементов</span></div>
+        <div class="panel-title">
+          <span class="panel-title-text">Категории элементов</span>
+          <button type="button" class="panel-toggle" data-panel="left" title="Свернуть панель">‹</button>
+        </div>
         <input type="text" id="search-categories" class="panel-search" placeholder="Поиск категорий…">
         <div id="element-tree">
           <div class="empty">Категории появятся на следующем этапе</div>
@@ -103,11 +106,12 @@
 
       <aside class="panel panel-right">
         <div class="panel-title">
-          <span>Свойства CSS</span>
+          <span class="panel-title-text">Свойства CSS</span>
           <div class="panel-title-actions">
             <button type="button" class="panel-title-btn" id="btn-collapse-all" title="Свернуть всё">−</button>
             <button type="button" class="panel-title-btn" id="btn-expand-all" title="Развернуть всё">+</button>
           </div>
+          <button type="button" class="panel-toggle" data-panel="right" title="Свернуть панель">›</button>
         </div>
         <input type="text" id="search-properties" class="panel-search" placeholder="Поиск свойств…">
         <div id="property-list">

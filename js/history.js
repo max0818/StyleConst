@@ -131,8 +131,10 @@
         ui: {
           selectedCategory: SC.state.ui.selectedCategory || null,
           freezeState: !!SC.state.ui.freezeState,
-          freezeStateName: SC.state.ui.freezeStateName || "base",
-          previewBg: SC.state.ui.previewBg || "light"
+          freezeStateName: SC.state.ui.freezeStateName || "hover",
+          previewBg: SC.state.ui.previewBg || "light",
+          leftCollapsed: !!SC.state.ui.leftCollapsed,
+          rightCollapsed: !!SC.state.ui.rightCollapsed
         }
       };
       localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
@@ -165,6 +167,8 @@
             ? data.ui.freezeStateName
             : "hover";
         }
+		if (typeof data.ui.leftCollapsed === "boolean") SC.state.ui.leftCollapsed = data.ui.leftCollapsed;
+        if (typeof data.ui.rightCollapsed === "boolean") SC.state.ui.rightCollapsed = data.ui.rightCollapsed;
       }
       return true;
     } catch (e) {
@@ -199,6 +203,8 @@
       if (!["hover", "active", "focus"].includes(SC.state.ui.freezeStateName)) {
         SC.state.ui.freezeStateName = "hover";
       }
+	  if (typeof SC.state.ui.leftCollapsed !== "boolean") SC.state.ui.leftCollapsed = false;
+      if (typeof SC.state.ui.rightCollapsed !== "boolean") SC.state.ui.rightCollapsed = false;
 
       const loaded = loadFromStorage();
       SC.stateHelpers.initElementsState();

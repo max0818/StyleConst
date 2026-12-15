@@ -324,6 +324,40 @@ SOFTWARE.`;
     }
   }
 
+  function applyPanelCollapse() {
+    const workspace = $(".workspace");
+    const left = $(".panel-left");
+    const right = $(".panel-right");
+    if (!workspace || !left || !right) return;
+
+    const lc = !!SC.state.ui.leftCollapsed;
+    const rc = !!SC.state.ui.rightCollapsed;
+
+    workspace.classList.toggle("left-collapsed", lc);
+    workspace.classList.toggle("right-collapsed", rc);
+    left.classList.toggle("collapsed", lc);
+    right.classList.toggle("collapsed", rc);
+
+    $$('.panel-toggle[data-panel="left"]').forEach((b) => {
+      b.title = lc ? "Развернуть панель" : "Свернуть панель";
+    });
+    $$('.panel-toggle[data-panel="right"]').forEach((b) => {
+      b.title = rc ? "Развернуть панель" : "Свернуть панель";
+    });
+  }
+
+  function bindPanelToggles() {
+    $$(".panel-toggle").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const side = btn.dataset.panel;
+        if (side === "left") SC.state.ui.leftCollapsed = !SC.state.ui.leftCollapsed;
+        else if (side === "right") SC.state.ui.rightCollapsed = !SC.state.ui.rightCollapsed;
+        applyPanelCollapse();
+        if (SC.history) SC.history.scheduleSave();
+      });
+    });
+  }
+
   function bindKeyboardShortcuts() {
     document.addEventListener("keydown", (e) => {
       if (!(e.ctrlKey || e.metaKey)) return;
@@ -356,6 +390,8 @@ SOFTWARE.`;
     bindBgToggle();
     bindSearch();
     bindCollapseExpand();
+    bindPanelToggles();
+    applyPanelCollapse();
     bindKeyboardShortcuts();
 
     SC.panels.renderLeft();
