@@ -273,9 +273,12 @@ SOFTWARE.`;
   // B9: тумблер фона
   function bindBgToggle() {
     const buttons = $$(".bg-toggle button");
+    const current = SC.state.ui.previewBg || "light";
+
     buttons.forEach((b) => {
-      if (b.dataset.bg === (SC.state.ui.previewBg || "light")) b.classList.add("active");
+      b.classList.toggle("active", b.dataset.bg === current);
     });
+
     buttons.forEach((btn) => {
       btn.addEventListener("click", () => {
         SC.state.ui.previewBg = btn.dataset.bg;
