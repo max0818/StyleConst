@@ -200,6 +200,9 @@
         moreBtn.addEventListener("click", () => {
           SC.valueModal.open({
             initialValue: input.value,
+            prop: prop,
+            type: prop.type,
+            title: prop.css,
             onApply: (val) => {
               input.value = val;
               stateObj[prop.css] = { enabled: true, value: val };

@@ -48,9 +48,9 @@
         { id: "color", css: "color", type: "color", defaultValue: "#111111" },
         { id: "background-color", css: "background-color", type: "color", defaultValue: "#e8f0fe", hints: ["transparent"] },
         { id: "background-image", css: "background-image", type: "background", defaultValue: "none", hints: ["none"] },
-        { id: "background-size", css: "background-size", type: "background", defaultValue: "auto", hints: ["auto", "cover", "contain", "100% 100%"] },
-        { id: "background-position", css: "background-position", type: "background", defaultValue: "0 0", hints: ["center", "top", "bottom", "left", "right", "center center", "0 0", "50% 50%"] },
-        { id: "background-repeat", css: "background-repeat", type: "background", defaultValue: "repeat", hints: ["repeat", "repeat-x", "repeat-y", "no-repeat", "space", "round"] },
+        { id: "background-size", css: "background-size", type: "misc", defaultValue: "auto", hints: ["auto", "cover", "contain", "100% 100%"] },
+        { id: "background-position", css: "background-position", type: "misc", defaultValue: "0 0", hints: ["center", "top", "bottom", "left", "right", "center center", "0 0", "50% 50%"] },
+        { id: "background-repeat", css: "background-repeat", type: "misc", defaultValue: "repeat", hints: ["repeat", "repeat-x", "repeat-y", "no-repeat", "space", "round"] },
         { id: "opacity", css: "opacity", type: "number", units: [], defaultValue: "1" }
       ]
     },
@@ -70,15 +70,15 @@
         { id: "white-space", css: "white-space", type: "misc", defaultValue: "normal", hints: ["normal", "nowrap", "pre", "pre-wrap", "pre-line"] },
         { id: "word-spacing", css: "word-spacing", type: "number", units: ["px", "em"], defaultValue: "normal", hints: ["normal"] },
         { id: "text-indent", css: "text-indent", type: "number", units: UNITS_LENGTH, defaultValue: "0" },
-        { id: "vertical-align", css: "vertical-align", type: "align", defaultValue: "baseline", hints: ["baseline", "top", "middle", "bottom", "sub", "super", "text-top", "text-bottom"] }
+        { id: "vertical-align", css: "vertical-align", type: "misc", defaultValue: "baseline", hints: ["baseline", "top", "middle", "bottom", "sub", "super", "text-top", "text-bottom"] }
       ]
     },
     {
       id: "borders-shadows",
       title: "Рамки и тени",
       properties: [
-        { id: "border-width", css: "border-width", type: "border", units: ["px", "rem", "em"], defaultValue: "1px" },
-        { id: "border-style", css: "border-style", type: "border", defaultValue: "solid", hints: ["solid", "dashed", "dotted", "double", "none", "hidden", "groove", "ridge", "inset", "outset"] },
+        { id: "border-width", css: "border-width", type: "number", units: ["px", "rem", "em"], defaultValue: "1px" },
+        { id: "border-style", css: "border-style", type: "misc", defaultValue: "solid", hints: ["solid", "dashed", "dotted", "double", "none", "hidden", "groove", "ridge", "inset", "outset"] },
         { id: "border-color", css: "border-color", type: "color", defaultValue: "#000000", hints: ["transparent"] },
         { id: "border-radius", css: "border-radius", type: "number", units: ["px", "%", "rem", "em"], defaultValue: "0", hints: ["50%"] },
         { id: "outline", css: "outline", type: "border", defaultValue: "none", hints: ["none", "1px solid currentColor", "2px solid #4f8cff"] },

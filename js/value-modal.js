@@ -15,6 +15,12 @@
 
   const UNITS = ["px", "%", "rem", "em", "vh", "vw", "s", "ms", "deg", "fr"];
 
+  function getTabsForType(type) {
+    if (!type) return TABS;
+    const found = TABS.filter((t) => t.id === type);
+    return found.length ? found : TABS;
+  }
+
   // --- A2: drag & drop ---
   function enableDragSort(list, onChange) {
     let dragItem = null;
@@ -151,7 +157,7 @@
   }
 
   // --- Числовые ---
-  function buildNumberTab(initialValue) {
+  function buildNumberTab(initialValue, prop) {
     const wrap = document.createElement("div");
     wrap.className = "value-modal-tab-content";
     wrap.dataset.tab = "number";
@@ -162,6 +168,12 @@
     const list = wrap.querySelector(".sortable-list");
     const addBtn = wrap.querySelector(".add-item");
     let updateResult = () => {};
+
+    const units = (prop && Array.isArray(prop.units))
+      ? (prop.units.length ? prop.units : [""])
+      : UNITS;
+
+    const defaultUnit = units.includes("px") ? "px" : (units[0] || "");
 
     enableDragSort(list, () => updateResult());
 
@@ -178,12 +190,13 @@
       valInput.style.width = "90px";
 
       const unitSel = document.createElement("select");
-      UNITS.forEach((u) => {
+      units.forEach((u) => {
         const opt = document.createElement("option");
-        opt.value = u; opt.textContent = u;
+        opt.value = u;
+        opt.textContent = u || "(без единицы)";
         unitSel.appendChild(opt);
       });
-      unitSel.value = unit || "px";
+      unitSel.value = (unit != null && units.includes(unit)) ? unit : defaultUnit;
 
       const actions = document.createElement("div");
       actions.className = "item-actions";
@@ -224,7 +237,7 @@
       updateResult();
     }
 
-    addBtn.addEventListener("click", () => addItem("", "px"));
+    addBtn.addEventListener("click", () => addItem("", defaultUnit));
 
     function getValue() {
       const parts = [];
@@ -239,8 +252,12 @@
     if (initialValue) {
       initialValue.trim().split(/\s+/).forEach((p) => {
         const m = p.match(/^(-?\d*\.?\d+)([a-z%]*)$/i);
-        if (m) addItem(m[1], m[2] || "px");
-        else addItem(p, "px");
+        if (m) {
+          const u = m[2] || "";
+          addItem(m[1], units.includes(u) ? u : defaultUnit);
+        } else {
+          addItem(p, defaultUnit);
+        }
       });
     }
 
@@ -331,7 +348,7 @@
     };
   }
 
-  // --- Тени (A4: color picker) ---
+  // --- Тени ---
   function buildShadowTab(initialValue) {
     const wrap = document.createElement("div");
     wrap.className = "value-modal-tab-content";
@@ -368,7 +385,6 @@
         item.appendChild(inp);
       });
 
-      // A4: color picker + text
       const colorWrap = document.createElement("span");
       colorWrap.style.cssText = "display:inline-flex;gap:4px;align-items:center;";
       const colorPick = document.createElement("input");
@@ -566,38 +582,67 @@
     };
   }
 
-  function buildMiscTab(initialValue) {
+  // --- Разные (улучшенная) ---
+  function buildMiscTab(initialValue, prop) {
     const wrap = document.createElement("div");
     wrap.className = "value-modal-tab-content";
     wrap.dataset.tab = "misc";
     wrap.innerHTML = `
       <div class="field-row">
         <label>Значение</label>
-        <select class="misc-select">
-          <option value="inherit">inherit</option>
-          <option value="initial">initial</option>
-          <option value="unset">unset</option>
-          <option value="revert">revert</option>
-          <option value="none">none</option>
-          <option value="auto">auto</option>
-        </select>
+        <input type="text" class="misc-input" placeholder="inherit">
       </div>
+      <div class="misc-quick"></div>
     `;
-    const sel = wrap.querySelector(".misc-select");
+    const input = wrap.querySelector(".misc-input");
+    const quick = wrap.querySelector(".misc-quick");
+    input.value = initialValue || "";
+
+    if (prop && prop.hints && prop.hints.length) {
+      const dlId = "sc-misc-hints-" + (prop.id || "x");
+      if (!document.getElementById(dlId)) {
+        const dl = document.createElement("datalist");
+        dl.id = dlId;
+        prop.hints.forEach((h) => {
+          const opt = document.createElement("option");
+          opt.value = h;
+          dl.appendChild(opt);
+        });
+        document.body.appendChild(dl);
+      }
+      input.setAttribute("list", dlId);
+    }
+
+    quick.style.cssText = "display:flex;flex-wrap:wrap;gap:4px;margin-top:8px;";
+    ["inherit", "initial", "unset", "revert", "none", "auto"].forEach((v) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "btn-secondary";
+      btn.textContent = v;
+      btn.style.cssText = "padding:2px 8px;font-size:11px;";
+      btn.addEventListener("click", () => {
+        input.value = v;
+        updateResult();
+      });
+      quick.appendChild(btn);
+    });
+
     let updateResult = () => {};
-    sel.addEventListener("change", () => updateResult());
-    if (initialValue) sel.value = initialValue;
+    input.addEventListener("input", () => updateResult());
+
     return {
       el: wrap,
-      getValue: () => sel.value,
-      getPreview: () => ({ text: sel.value }),
+      getValue: () => input.value.trim(),
+      getPreview: () => ({ text: input.value.trim() || "—", className: "preview-text" }),
       setOnUpdate: (fn) => { updateResult = fn; }
     };
   }
 
-  function openValueModal({ initialValue, onApply, title, onClose }) {
+  function openValueModal({ initialValue, onApply, title, onClose, type, prop }) {
+    const tabs = getTabsForType(type);
+
     const bodyHtml = `
-      <div class="value-modal-tabs"></div>
+      <div class="value-modal-tabs" ${tabs.length <= 1 ? "hidden" : ""}></div>
       <div class="value-modal-content"></div>
       <div class="value-modal-preview-wrap">
         <span class="value-modal-preview-label">Превью</span>
@@ -619,7 +664,7 @@
     const resultInput = modal.querySelector(".value-modal-result");
     const applyBtn = modal.querySelector(".apply-btn");
     const previewBox = modal.querySelector("#value-preview-box");
-	const previewWrap = modal.querySelector(".value-modal-preview-wrap");
+    const previewWrap = modal.querySelector(".value-modal-preview-wrap");
 
     const tabBuilders = {
       color: buildColorTab,
@@ -633,7 +678,7 @@
     };
 
     const instances = {};
-    TABS.forEach((tab) => {
+    tabs.forEach((tab) => {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "value-modal-tab";
@@ -642,13 +687,13 @@
       btn.addEventListener("click", () => switchTab(tab.id));
       tabsEl.appendChild(btn);
 
-      const inst = tabBuilders[tab.id](initialValue);
+      const inst = tabBuilders[tab.id](initialValue, prop);
       inst.setOnUpdate(() => updateResult());
       instances[tab.id] = inst;
       contentEl.appendChild(inst.el);
     });
 
-    let activeTab = "color";
+    let activeTab = tabs[0].id;
 
     function updatePreview(val) {
       previewBox.removeAttribute("style");
