@@ -30,9 +30,7 @@
     }[c]));
   }
 
-  function getPrefix() {
-    return SC.stateHelpers.getPrefix();
-  }
+  function getPrefix() { return SC.stateHelpers.getPrefix(); }
 
   function buildDemoHtml() {
     const prefix = getPrefix();
@@ -61,6 +59,40 @@
     return out;
   }
 
+  function elementCssLines(el, freeze, freezeName) {
+    const prefix = getPrefix();
+    const elState = SC.state.elements[el.id];
+    if (!elState) return [];
+    const selector = `.${prefix}-${el.suffix}`;
+    const lines = [];
+
+    const baseProps = collectProps(elState.states.base);
+    let merged = { ...baseProps };
+    if (freeze && freezeName !== "base" && elState.enabledStates[freezeName]) {
+      const frozenProps = collectProps(elState.states[freezeName]);
+      merged = { ...merged, ...frozenProps };
+    }
+
+    if (Object.keys(merged).length) {
+      lines.push(`${selector} {`);
+      for (const k in merged) lines.push(`  ${k}: ${merged[k]};`);
+      lines.push("}");
+    }
+
+    ["hover", "active", "focus"].forEach((ps) => {
+      if (!elState.enabledStates[ps]) return;
+      if (freeze && ps === freezeName) return;
+      const props = collectProps(elState.states[ps]);
+      if (Object.keys(props).length) {
+        lines.push(`${selector}:${ps} {`);
+        for (const k in props) lines.push(`  ${k}: ${props[k]};`);
+        lines.push("}");
+      }
+    });
+
+    return lines;
+  }
+
   function buildCss() {
     const prefix = getPrefix();
     const lines = [];
@@ -83,53 +115,41 @@
 
     SC.data.elementCategories.forEach((cat) => {
       cat.elements.forEach((el) => {
-        const elState = SC.state.elements[el.id];
-        if (!elState) return;
-        const selector = `.${prefix}-${el.suffix}`;
-
-        const baseProps = collectProps(elState.states.base);
-        let merged = { ...baseProps };
-
-        if (freeze && freezeName !== "base" && elState.enabledStates[freezeName]) {
-          const frozenProps = collectProps(elState.states[freezeName]);
-          merged = { ...merged, ...frozenProps };
-        }
-
-        if (Object.keys(merged).length) {
-          lines.push(`${selector} {`);
-          for (const k in merged) {
-            lines.push(`  ${k}: ${merged[k]};`);
-          }
-          lines.push("}");
-        }
-
-        ["hover", "active", "focus"].forEach((ps) => {
-          if (!elState.enabledStates[ps]) return;
-          if (freeze && ps === freezeName) return;
-          const props = collectProps(elState.states[ps]);
-          if (Object.keys(props).length) {
-            lines.push(`${selector}:${ps} {`);
-            for (const k in props) {
-              lines.push(`  ${k}: ${props[k]};`);
-            }
-            lines.push("}");
-          }
-        });
+        const block = elementCssLines(el, freeze, freezeName);
+        if (block.length) lines.push(...block);
       });
     });
 
     return lines.join("\n");
   }
 
+  // B10: CSS одного элемента (без :root)
+  function getElementCss(elId) {
+    const el = SC.stateHelpers.getElementById(elId);
+    if (!el) return "";
+    const freeze = !!SC.state.ui.freezeState;
+    const freezeName = SC.state.ui.freezeStateName || "base";
+    return elementCssLines(el, freeze, freezeName).join("\n");
+  }
+
+  function bgCssRule() {
+    const bg = SC.state.ui.previewBg || "light";
+    if (bg === "dark") return "body { background: #1a1a1a; color: #e6e6e6; }";
+    if (bg === "checker") return "body { background: repeating-conic-gradient(#ccc 0% 25%, #fff 0% 50%) 50% / 20px 20px; color: #111; }";
+    return "";
+  }
+
   function buildDocument() {
     const prefix = getPrefix();
     const prefixJson = JSON.stringify(prefix + "-");
     const userCss = buildCss();
+    const bgRule = bgCssRule();
     return `<!doctype html>
 <html lang="ru">
 <head>
 <meta charset="utf-8">
 <style>${BASE_STYLES}</style>
+<style id="bg-styles">${bgRule}</style>
 <style id="user-styles">${userCss}</style>
 </head>
 <body>${buildDemoHtml()}
@@ -159,79 +179,48 @@
 </html>`;
   }
 
-  // --- Подсветка синтаксиса CSS ---
+  // --- Подсветка синтаксиса ---
   function highlightValue(rawValue) {
     let result = escapeHtml(rawValue);
-
-    // Строки
     result = result.replace(/(&quot;[\s\S]*?&quot;|&#39;[\s\S]*?&#39;)/g,
       '<span class="tok-string">$1</span>');
-
-    // var(--name)
     result = result.replace(/var\((--[a-zA-Z0-9_-]+)\)/g,
       '<span class="tok-fn">var</span>(<span class="tok-var">$1</span>)');
-
-    // Hex-цвета
     result = result.replace(/(#[0-9a-fA-F]{3,8})\b/g,
       '<span class="tok-color">$1</span>');
-
-    // Числа с единицами
     result = result.replace(/(\d+\.?\d*)(px|%|rem|em|vh|vw|deg|s|ms|fr)\b/g,
       '<span class="tok-number">$1$2</span>');
-
     return result;
   }
 
   function highlightSelector(rawSelector) {
     let result = escapeHtml(rawSelector);
-
-    // At-rules
     result = result.replace(/(@[a-z-]+)/g, '<span class="tok-at">$1</span>');
-
-    // Классы
     result = result.replace(/(\.[a-zA-Z0-9_-]+)/g, '<span class="tok-class">$1</span>');
-
-    // Псевдоклассы и псевдоэлементы
     result = result.replace(/(:{1,2}[a-z-]+)/g, '<span class="tok-pseudo">$1</span>');
-
     return result;
   }
 
   function highlightLine(line) {
     if (!line) return "";
-
-    // Комментарий (строка целиком)
-    if (/^\s*\/\*/.test(line)) {
-      return `<span class="tok-comment">${escapeHtml(line)}</span>`;
-    }
-
-    // Строка свойства: whitespace + prop + : + value + ;?
+    if (/^\s*\/\*/.test(line)) return `<span class="tok-comment">${escapeHtml(line)}</span>`;
     const propMatch = line.match(/^(\s*)(--[a-zA-Z0-9_-]+|[a-z-]+)(\s*:\s*)(.*?)(;?)(\s*)$/);
     if (propMatch) {
       const [, indent, prop, sep, value, semi] = propMatch;
       const propClass = prop.startsWith("--") ? "tok-var" : "tok-prop";
-      return (
-        escapeHtml(indent) +
+      return escapeHtml(indent) +
         `<span class="${propClass}">${escapeHtml(prop)}</span>` +
-        escapeHtml(sep) +
-        highlightValue(value) +
-        `<span class="tok-punct">${escapeHtml(semi)}</span>`
-      );
+        escapeHtml(sep) + highlightValue(value) +
+        `<span class="tok-punct">${escapeHtml(semi)}</span>`;
     }
-
-    // Строка селектора: ...{
     const selMatch = line.match(/^([^{}]*)(\{)(\s*)$/);
     if (selMatch) {
       const [, sel, brace, tail] = selMatch;
       return highlightSelector(sel) + `<span class="tok-punct">${brace}</span>` + escapeHtml(tail);
     }
-
-    // Закрывающая скобка
     if (/^\s*\}\s*$/.test(line)) {
       return `<span class="tok-punct">${escapeHtml(line)}</span>`;
     }
-
-    // Пустая строка или что-то иное
     return escapeHtml(line);
   }
 
@@ -239,13 +228,9 @@
     const gutterEl = document.getElementById("code-gutter");
     const contentEl = document.getElementById("code-content");
     if (!contentEl) return;
-
     const css = buildCss();
     const lines = css.split("\n");
-
-    if (gutterEl) {
-      gutterEl.textContent = lines.map((_, i) => i + 1).join("\n");
-    }
+    if (gutterEl) gutterEl.textContent = lines.map((_, i) => i + 1).join("\n");
     contentEl.innerHTML = lines.map(highlightLine).join("\n");
   }
 
@@ -258,15 +243,10 @@
         const doc = frame.contentDocument;
         if (doc) {
           const styleEl = doc.getElementById("user-styles");
-          if (styleEl) {
-            styleEl.textContent = css;
-            updated = true;
-          }
+          if (styleEl) { styleEl.textContent = css; updated = true; }
         }
       } catch (e) { /* ignore */ }
-      if (!updated) {
-        frame.srcdoc = buildDocument();
-      }
+      if (!updated) frame.srcdoc = buildDocument();
     }
     renderCodeView();
   }
@@ -278,20 +258,48 @@
     renderCodeView();
   }
 
+  // B9: обновление фона без полной пересборки
+  function updateBg() {
+    const frame = document.getElementById("preview-frame");
+    if (!frame) return;
+    try {
+      const doc = frame.contentDocument;
+      if (!doc) return;
+      const bgStyle = doc.getElementById("bg-styles");
+      if (bgStyle) {
+        bgStyle.textContent = bgCssRule();
+        return;
+      }
+    } catch (e) { /* ignore */ }
+    renderFull();
+  }
+
+  // B13: печать
+  function printPreview() {
+    const frame = document.getElementById("preview-frame");
+    if (!frame) return;
+    if (SC.state.ui.viewMode !== "preview" && SC.setViewMode) {
+      SC.setViewMode("preview");
+    }
+    setTimeout(() => {
+      try {
+        frame.contentWindow.focus();
+        frame.contentWindow.print();
+      } catch (e) {
+        if (SC.ui && SC.ui.showToast) SC.ui.showToast("Не удалось открыть печать", "error");
+      }
+    }, 100);
+  }
+
   function scheduleRender() {
     if (renderTimer) clearTimeout(renderTimer);
-    renderTimer = setTimeout(() => {
-      renderTimer = null;
-      renderPreview();
-    }, 120);
+    renderTimer = setTimeout(() => { renderTimer = null; renderPreview(); }, 120);
   }
 
   window.addEventListener("message", (e) => {
     if (e.data && e.data.type === "sc-element-click" && e.data.suffix) {
       const el = SC.stateHelpers.getElementBySuffix(e.data.suffix);
-      if (el && SC.panels && SC.panels.focusElement) {
-        SC.panels.focusElement(el.id);
-      }
+      if (el && SC.panels && SC.panels.focusElement) SC.panels.focusElement(el.id);
     }
   });
 
@@ -302,6 +310,9 @@
     renderCodeView,
     buildDocument,
     buildDemoHtml,
-    buildCss
+    buildCss,
+    getElementCss,
+    updateBg,
+    printPreview
   };
 })();

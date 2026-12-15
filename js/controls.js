@@ -16,6 +16,122 @@
     return elState.states[stateName];
   }
 
+  // --- Datalist hints (A6) ---
+  const datalistCache = {};
+
+  function getOrCreateDatalist(propId, hints) {
+    if (datalistCache[propId]) return datalistCache[propId].id;
+    const dl = document.createElement("datalist");
+    dl.id = "sc-hints-" + propId;
+    hints.forEach((h) => {
+      const opt = document.createElement("option");
+      opt.value = h;
+      dl.appendChild(opt);
+    });
+    document.body.appendChild(dl);
+    datalistCache[propId] = { id: dl.id, el: dl };
+    return dl.id;
+  }
+
+  // --- Autocomplete var(--user-variable-*) (A5) ---
+  function attachVarAutocomplete(input) {
+    let dropdown = null;
+    let items = [];
+    let selectedIndex = -1;
+
+    function getMatchingVariables(query) {
+      const vars = Object.keys(SC.state.variables || {});
+      const q = query.toLowerCase();
+      return vars
+        .map((n) => "var(--user-variable-" + n + ")")
+        .filter((v) => !q || v.toLowerCase().includes(q));
+    }
+
+    function close() {
+      if (dropdown) { dropdown.remove(); dropdown = null; }
+      items = [];
+      selectedIndex = -1;
+    }
+
+    function highlight() {
+      if (!dropdown) return;
+      dropdown.querySelectorAll(".var-autocomplete-item").forEach((el, i) => {
+        el.classList.toggle("active", i === selectedIndex);
+      });
+    }
+
+    function insertValue(fullVal) {
+      const m = input.value.match(/var\(([^)]*)$/);
+      if (m) {
+        const before = input.value.slice(0, m.index);
+        input.value = before + fullVal;
+      } else {
+        input.value = fullVal;
+      }
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+      close();
+    }
+
+    function show(query) {
+      const matches = getMatchingVariables(query);
+      if (!matches.length) { close(); return; }
+
+      close();
+      dropdown = document.createElement("div");
+      dropdown.className = "var-autocomplete";
+
+      matches.forEach((m) => {
+        const item = document.createElement("div");
+        item.className = "var-autocomplete-item";
+        item.textContent = m;
+        item.addEventListener("mousedown", (e) => {
+          e.preventDefault();
+          insertValue(m);
+        });
+        dropdown.appendChild(item);
+      });
+
+      items = matches;
+      selectedIndex = 0;
+
+      const rect = input.getBoundingClientRect();
+      dropdown.style.left = rect.left + "px";
+      dropdown.style.top = (rect.bottom + 2) + "px";
+      dropdown.style.minWidth = Math.max(rect.width, 200) + "px";
+      document.body.appendChild(dropdown);
+      highlight();
+    }
+
+    input.addEventListener("input", () => {
+      const m = input.value.match(/var\(([^)]*)$/);
+      if (m) show(m[1]);
+      else close();
+    });
+
+    input.addEventListener("blur", () => {
+      setTimeout(close, 150);
+    });
+
+    input.addEventListener("keydown", (e) => {
+      if (!dropdown) return;
+      if (e.key === "ArrowDown") {
+        e.preventDefault();
+        selectedIndex = Math.min(selectedIndex + 1, items.length - 1);
+        highlight();
+      } else if (e.key === "ArrowUp") {
+        e.preventDefault();
+        selectedIndex = Math.max(selectedIndex - 1, 0);
+        highlight();
+      } else if (e.key === "Enter") {
+        e.preventDefault();
+        if (items[selectedIndex]) insertValue(items[selectedIndex]);
+      } else if (e.key === "Escape") {
+        e.preventDefault();
+        close();
+      }
+    });
+  }
+
   function buildPropsForState(elId, stateName) {
     const stateObj = getStateObject(elId, stateName);
     const wrap = document.createElement("div");
@@ -67,6 +183,15 @@
         input.disabled = !enabled;
         input.dataset.css = prop.css;
 
+        // A6: datalist hints
+        if (prop.hints && prop.hints.length) {
+          const dlId = getOrCreateDatalist(prop.id, prop.hints);
+          input.setAttribute("list", dlId);
+        }
+
+        // A5: var autocomplete
+        attachVarAutocomplete(input);
+
         const moreBtn = document.createElement("button");
         moreBtn.type = "button";
         moreBtn.className = "btn-more";
@@ -95,7 +220,7 @@
           }
           stateObj[prop.css] = newRec;
           input.disabled = !cb.checked;
-		  moreBtn.disabled = !cb.checked;
+          moreBtn.disabled = !cb.checked;
           if (cb.checked) input.value = newRec.value;
           row.classList.toggle("enabled", cb.checked);
           if (SC.notifyChange) SC.notifyChange();
@@ -121,6 +246,7 @@
 
   SC.controls = {
     buildPropsForState,
-    isTableElement
+    isTableElement,
+    attachVarAutocomplete
   };
 })();

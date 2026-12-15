@@ -11,13 +11,11 @@
     }[c]));
   }
 
-  // --- Модалки ---
   function closeModal() {
     const root = $("#modal-root");
     if (root) root.innerHTML = "";
     document.removeEventListener("keydown", onModalEsc);
   }
-
   function onModalEsc(e) { if (e.key === "Escape") closeModal(); }
 
   function openModal({ title, bodyHtml }) {
@@ -143,6 +141,8 @@ SOFTWARE.`;
       if (SC.history) SC.history.scheduleCommit();
       if (SC.panels) { SC.panels.renderLeft(); SC.panels.renderRight(); }
       if (SC.preview && SC.preview.renderFull) SC.preview.renderFull();
+      const brandEl = document.getElementById("brand-project");
+      if (brandEl) brandEl.textContent = val;
       showToast('Проект переименован в "' + val + '"', "success");
     }
 
@@ -152,7 +152,6 @@ SOFTWARE.`;
     input.addEventListener("input", () => { errorEl.textContent = ""; });
   }
 
-  // --- Меню ---
   function closeAllDropdowns() {
     $$(".menu-dropdown").forEach((d) => { d.hidden = true; });
     $$(".menu-btn").forEach((b) => b.classList.remove("open"));
@@ -169,11 +168,12 @@ SOFTWARE.`;
         break;
       case "view-preview": SC.setViewMode("preview"); break;
       case "view-code": SC.setViewMode("code"); break;
-	  case "rename-project": openRenameModal(); break;
+      case "rename-project": openRenameModal(); break;
       case "export-css": SC.fileIO.exportCss(); break;
       case "copy-css": SC.fileIO.copyCss(); break;
       case "import-css": SC.fileIO.triggerImport(); break;
-	  case "open-variables": SC.variables.open(); break;
+      case "open-variables": SC.variables.open(); break;
+      case "print-preview": SC.preview.printPreview(); break;
     }
   }
 
@@ -217,7 +217,6 @@ SOFTWARE.`;
     });
   }
 
-  // --- Переключатель Превью / CSS-код ---
   function bindViewToggle() {
     const buttons = $$(".view-toggle button");
     const frame = $("#preview-frame");
@@ -239,7 +238,6 @@ SOFTWARE.`;
     setViewMode(SC.state.ui.viewMode);
   }
 
-  // --- Заморозка состояния ---
   function bindFreezeState() {
     const cb = $("#freeze-state");
     const sel = $("#freeze-state-select");
@@ -260,7 +258,60 @@ SOFTWARE.`;
     sel.addEventListener("change", sync);
   }
 
-  // --- Горячие клавиши ---
+  // B9: тумблер фона
+  function bindBgToggle() {
+    const buttons = $$(".bg-toggle button");
+    buttons.forEach((b) => {
+      if (b.dataset.bg === (SC.state.ui.previewBg || "light")) b.classList.add("active");
+    });
+    buttons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        SC.state.ui.previewBg = btn.dataset.bg;
+        buttons.forEach((b) => b.classList.toggle("active", b.dataset.bg === btn.dataset.bg));
+        if (SC.preview && SC.preview.updateBg) SC.preview.updateBg();
+        else if (SC.preview && SC.preview.renderFull) SC.preview.renderFull();
+        if (SC.history) SC.history.scheduleSave();
+      });
+    });
+  }
+
+  // B11: поиск
+  function bindSearch() {
+    const left = $("#search-categories");
+    const right = $("#search-properties");
+
+    if (left) {
+      left.value = SC.state.ui.leftSearch || "";
+      left.addEventListener("input", () => {
+        SC.state.ui.leftSearch = left.value;
+        if (SC.panels && SC.panels.applyLeftSearch) SC.panels.applyLeftSearch(left.value);
+      });
+    }
+    if (right) {
+      right.value = SC.state.ui.rightSearch || "";
+      right.addEventListener("input", () => {
+        SC.state.ui.rightSearch = right.value;
+        if (SC.panels && SC.panels.applyRightSearch) SC.panels.applyRightSearch(right.value);
+      });
+    }
+  }
+
+  // B12: свернуть/развернуть всё
+  function bindCollapseExpand() {
+    const collapseBtn = $("#btn-collapse-all");
+    const expandBtn = $("#btn-expand-all");
+    if (collapseBtn) {
+      collapseBtn.addEventListener("click", () => {
+        if (SC.panels && SC.panels.collapseAll) SC.panels.collapseAll();
+      });
+    }
+    if (expandBtn) {
+      expandBtn.addEventListener("click", () => {
+        if (SC.panels && SC.panels.expandAll) SC.panels.expandAll();
+      });
+    }
+  }
+
   function bindKeyboardShortcuts() {
     document.addEventListener("keydown", (e) => {
       if (!(e.ctrlKey || e.metaKey)) return;
@@ -275,7 +326,6 @@ SOFTWARE.`;
     });
   }
 
-  // --- Инициализация ---
   function init() {
     SC.ui = { openModal, closeModal, showToast };
 
@@ -285,9 +335,15 @@ SOFTWARE.`;
       SC.state.ui.selectedCategory = SC.data.elementCategories[0].id;
     }
 
+    const brandEl = document.getElementById("brand-project");
+    if (brandEl) brandEl.textContent = SC.state.projectTitle;
+
     bindMenu();
     bindViewToggle();
     bindFreezeState();
+    bindBgToggle();
+    bindSearch();
+    bindCollapseExpand();
     bindKeyboardShortcuts();
 
     SC.panels.renderLeft();

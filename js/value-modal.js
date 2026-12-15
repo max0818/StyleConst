@@ -15,6 +15,55 @@
 
   const UNITS = ["px", "%", "rem", "em", "vh", "vw", "s", "ms", "deg", "fr"];
 
+  // --- A2: drag & drop ---
+  function enableDragSort(list, onChange) {
+    let dragItem = null;
+
+    list.addEventListener("dragstart", (e) => {
+      const handle = e.target.closest(".drag-handle");
+      if (!handle) return;
+      const item = handle.closest(".sortable-item");
+      if (!item || !list.contains(item)) return;
+      dragItem = item;
+      item.classList.add("dragging");
+      e.dataTransfer.effectAllowed = "move";
+      e.dataTransfer.setData("text/plain", "");
+    });
+
+    list.addEventListener("dragend", () => {
+      if (dragItem) {
+        dragItem.classList.remove("dragging");
+        dragItem = null;
+        onChange();
+      }
+    });
+
+    list.addEventListener("dragover", (e) => {
+      if (!dragItem) return;
+      e.preventDefault();
+      e.dataTransfer.dropEffect = "move";
+      const target = e.target.closest(".sortable-item");
+      if (!target || target === dragItem || !list.contains(target)) return;
+      const rect = target.getBoundingClientRect();
+      const after = e.clientY > rect.top + rect.height / 2;
+      if (after) {
+        if (target.nextSibling !== dragItem) list.insertBefore(dragItem, target.nextSibling);
+      } else {
+        if (target !== dragItem.nextSibling) list.insertBefore(dragItem, target);
+      }
+    });
+  }
+
+  function createDragHandle() {
+    const h = document.createElement("span");
+    h.className = "drag-handle";
+    h.textContent = "⋮⋮";
+    h.draggable = true;
+    h.title = "Перетащите для изменения порядка";
+    return h;
+  }
+
+  // --- Цвет ---
   function buildColorTab(initialValue) {
     const wrap = document.createElement("div");
     wrap.className = "value-modal-tab-content";
@@ -94,9 +143,14 @@
       hexInput.value = initialValue.trim();
     }
 
-    return { el: wrap, getValue, setOnUpdate: (fn) => { updateResult = fn; } };
+    return {
+      el: wrap, getValue,
+      getPreview: () => ({ style: { background: hexInput.value || "#4f8cff" } }),
+      setOnUpdate: (fn) => { updateResult = fn; }
+    };
   }
 
+  // --- Числовые ---
   function buildNumberTab(initialValue) {
     const wrap = document.createElement("div");
     wrap.className = "value-modal-tab-content";
@@ -109,9 +163,13 @@
     const addBtn = wrap.querySelector(".add-item");
     let updateResult = () => {};
 
+    enableDragSort(list, () => updateResult());
+
     function addItem(value, unit) {
       const item = document.createElement("div");
       item.className = "sortable-item";
+
+      item.appendChild(createDragHandle());
 
       const valInput = document.createElement("input");
       valInput.type = "text";
@@ -186,9 +244,14 @@
       });
     }
 
-    return { el: wrap, getValue, setOnUpdate: (fn) => { updateResult = fn; } };
+    return {
+      el: wrap, getValue,
+      getPreview: () => ({ style: { padding: getValue() || "0" }, text: "Aa", className: "preview-text" }),
+      setOnUpdate: (fn) => { updateResult = fn; }
+    };
   }
 
+  // --- Фон ---
   function buildBackgroundTab(initialValue) {
     const wrap = document.createElement("div");
     wrap.className = "value-modal-tab-content";
@@ -201,9 +264,13 @@
     const addBtn = wrap.querySelector(".add-layer");
     let updateResult = () => {};
 
+    enableDragSort(list, () => updateResult());
+
     function addLayer(type, value) {
       const item = document.createElement("div");
       item.className = "sortable-item";
+
+      item.appendChild(createDragHandle());
 
       const typeSel = document.createElement("select");
       ["color", "url", "linear-gradient", "radial-gradient"].forEach((t) => {
@@ -258,9 +325,14 @@
 
     if (initialValue) addLayer("color", initialValue);
 
-    return { el: wrap, getValue, setOnUpdate: (fn) => { updateResult = fn; } };
+    return {
+      el: wrap, getValue,
+      getPreview: () => ({ style: { background: getValue() || "#4f8cff" } }),
+      setOnUpdate: (fn) => { updateResult = fn; }
+    };
   }
 
+  // --- Тени (A4: color picker) ---
   function buildShadowTab(initialValue) {
     const wrap = document.createElement("div");
     wrap.className = "value-modal-tab-content";
@@ -273,11 +345,16 @@
     const addBtn = wrap.querySelector(".add-shadow");
     let updateResult = () => {};
 
+    enableDragSort(list, () => updateResult());
+
     function addShadow(data) {
       data = data || {};
       const item = document.createElement("div");
       item.className = "sortable-item";
       item.style.flexWrap = "wrap";
+      item.style.alignItems = "center";
+
+      item.appendChild(createDragHandle());
 
       const inputs = {};
       [["x", "0"], ["y", "0"], ["blur", "0"], ["spread", "0"]].forEach(([key, ph]) => {
@@ -292,13 +369,27 @@
         item.appendChild(inp);
       });
 
+      // A4: color picker + text
+      const colorWrap = document.createElement("span");
+      colorWrap.style.cssText = "display:inline-flex;gap:4px;align-items:center;";
+      const colorPick = document.createElement("input");
+      colorPick.type = "color";
+      colorPick.value = "#000000";
+      colorPick.style.cssText = "width:26px;height:22px;padding:0;border:1px solid var(--border);background:transparent;border-radius:3px;cursor:pointer;";
       const colorInp = document.createElement("input");
       colorInp.type = "text";
       colorInp.placeholder = "#000";
       colorInp.value = data.color || "#000000";
-      colorInp.style.width = "80px";
-      colorInp.addEventListener("input", () => updateResult());
-      item.appendChild(colorInp);
+      colorInp.style.width = "70px";
+
+      colorPick.addEventListener("input", () => { colorInp.value = colorPick.value; updateResult(); });
+      colorInp.addEventListener("input", () => {
+        if (/^#[0-9a-fA-F]{6}$/.test(colorInp.value.trim())) colorPick.value = colorInp.value.trim();
+        updateResult();
+      });
+      colorWrap.appendChild(colorPick);
+      colorWrap.appendChild(colorInp);
+      item.appendChild(colorWrap);
 
       const insetLabel = document.createElement("label");
       insetLabel.style.cssText = "display:flex;align-items:center;gap:4px;font-size:11px;color:var(--muted);";
@@ -342,9 +433,14 @@
 
     if (initialValue && initialValue !== "none") addShadow();
 
-    return { el: wrap, getValue, setOnUpdate: (fn) => { updateResult = fn; } };
+    return {
+      el: wrap, getValue,
+      getPreview: () => ({ style: { boxShadow: getValue() || "none", background: "#ffffff" } }),
+      setOnUpdate: (fn) => { updateResult = fn; }
+    };
   }
 
+  // --- Рамка ---
   function buildBorderTab(initialValue) {
     const wrap = document.createElement("div");
     wrap.className = "value-modal-tab-content";
@@ -391,14 +487,16 @@
       updateResult();
     });
 
+    function getValue() {
+      const w = widthInp.value.trim();
+      const wu = widthUnit.value;
+      const widthVal = /^-?\d*\.?\d+$/.test(w) ? w + wu : w;
+      return `${widthVal} ${styleSel.value} ${colorHex.value.trim()}`;
+    }
+
     return {
-      el: wrap,
-      getValue: () => {
-        const w = widthInp.value.trim();
-        const wu = widthUnit.value;
-        const widthVal = /^-?\d*\.?\d+$/.test(w) ? w + wu : w;
-        return `${widthVal} ${styleSel.value} ${colorHex.value.trim()}`;
-      },
+      el: wrap, getValue,
+      getPreview: () => ({ style: { border: getValue() } }),
       setOnUpdate: (fn) => { updateResult = fn; }
     };
   }
@@ -428,7 +526,12 @@
     let updateResult = () => {};
     sel.addEventListener("change", () => updateResult());
     if (initialValue) sel.value = initialValue;
-    return { el: wrap, getValue: () => sel.value, setOnUpdate: (fn) => { updateResult = fn; } };
+    return {
+      el: wrap,
+      getValue: () => sel.value,
+      getPreview: () => ({ style: { cursor: sel.value }, text: sel.value }),
+      setOnUpdate: (fn) => { updateResult = fn; }
+    };
   }
 
   function buildAlignTab(initialValue) {
@@ -456,7 +559,12 @@
     let updateResult = () => {};
     sel.addEventListener("change", () => updateResult());
     if (initialValue) sel.value = initialValue;
-    return { el: wrap, getValue: () => sel.value, setOnUpdate: (fn) => { updateResult = fn; } };
+    return {
+      el: wrap,
+      getValue: () => sel.value,
+      getPreview: () => ({ style: { textAlign: sel.value }, className: "preview-text", text: "Пример текста для выравнивания" }),
+      setOnUpdate: (fn) => { updateResult = fn; }
+    };
   }
 
   function buildMiscTab(initialValue) {
@@ -480,13 +588,22 @@
     let updateResult = () => {};
     sel.addEventListener("change", () => updateResult());
     if (initialValue) sel.value = initialValue;
-    return { el: wrap, getValue: () => sel.value, setOnUpdate: (fn) => { updateResult = fn; } };
+    return {
+      el: wrap,
+      getValue: () => sel.value,
+      getPreview: () => ({ text: sel.value }),
+      setOnUpdate: (fn) => { updateResult = fn; }
+    };
   }
 
   function openValueModal({ initialValue, onApply, title }) {
     const bodyHtml = `
       <div class="value-modal-tabs"></div>
       <div class="value-modal-content"></div>
+      <div class="value-modal-preview-wrap">
+        <span class="value-modal-preview-label">Превью</span>
+        <div class="value-modal-preview-box" id="value-preview-box"></div>
+      </div>
       <div class="value-modal-footer">
         <input type="text" class="value-modal-result" readonly placeholder="Результат">
         <button type="button" class="btn-primary apply-btn">Применить</button>
@@ -502,6 +619,7 @@
     const contentEl = modal.querySelector(".value-modal-content");
     const resultInput = modal.querySelector(".value-modal-result");
     const applyBtn = modal.querySelector(".apply-btn");
+    const previewBox = modal.querySelector("#value-preview-box");
 
     const tabBuilders = {
       color: buildColorTab,
@@ -532,9 +650,32 @@
 
     let activeTab = "color";
 
+    function updatePreview(val) {
+      previewBox.removeAttribute("style");
+      previewBox.className = "value-modal-preview-box";
+      previewBox.textContent = "";
+
+      if (!val || !val.trim()) {
+        previewBox.classList.add("preview-empty");
+        return;
+      }
+
+      const inst = instances[activeTab];
+      if (!inst || !inst.getPreview) return;
+      const preview = inst.getPreview();
+      if (!preview) return;
+
+      if (preview.className) previewBox.classList.add(preview.className);
+      if (preview.style) Object.assign(previewBox.style, preview.style);
+      if (preview.text) previewBox.textContent = preview.text;
+    }
+
     function updateResult() {
       const inst = instances[activeTab];
-      if (inst) resultInput.value = inst.getValue();
+      if (!inst) return;
+      const val = inst.getValue();
+      resultInput.value = val;
+      updatePreview(val);
     }
 
     function switchTab(id) {

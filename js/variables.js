@@ -41,6 +41,10 @@
         valueInput.className = "variable-value";
         valueInput.value = SC.state.variables[name].value || "";
         valueInput.placeholder = "#4f8cff";
+        // A5: автокомплит переменных и в поле значения переменной
+        if (SC.controls && SC.controls.attachVarAutocomplete) {
+          SC.controls.attachVarAutocomplete(valueInput);
+        }
 
         const moreBtn = document.createElement("button");
         moreBtn.type = "button";

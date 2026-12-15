@@ -131,7 +131,8 @@
         ui: {
           selectedCategory: SC.state.ui.selectedCategory || null,
           freezeState: !!SC.state.ui.freezeState,
-          freezeStateName: SC.state.ui.freezeStateName || "base"
+          freezeStateName: SC.state.ui.freezeStateName || "base",
+          previewBg: SC.state.ui.previewBg || "light"
         }
       };
       localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
@@ -147,6 +148,7 @@
       const data = JSON.parse(raw);
       if (!data || typeof data !== "object") return false;
 
+	  if (data.ui.previewBg) SC.state.ui.previewBg = data.ui.previewBg;
       if (data.projectTitle) SC.state.projectTitle = data.projectTitle;
       if (data.variables) SC.state.variables = data.variables;
       if (data.elements) {

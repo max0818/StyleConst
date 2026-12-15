@@ -5,7 +5,10 @@ window.StyleConst = {
     ui: {
       viewMode: "preview",
       freezeState: false,
-      freezeStateName: "base"
+      freezeStateName: "base",
+      previewBg: "light",
+      rightSearch: "",
+      leftSearch: ""
     }
   }
 };

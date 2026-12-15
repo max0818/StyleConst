@@ -21,18 +21,27 @@
 <body>
   <div id="app">
     <header class="topbar">
-      <div class="brand">StyleConst</div>
+      <div class="brand">
+        StyleConst
+        <span class="brand-project" id="brand-project">mystyle</span>
+      </div>
       <nav class="menu" aria-label="Главное меню">
-        <div class="menu-item" data-menu="file">
-          <button type="button" class="menu-btn">Файл</button>
+        <div class="menu-item" data-menu="project">
+          <button type="button" class="menu-btn">Проект</button>
           <div class="menu-dropdown" hidden>
             <button type="button" data-action="rename-project">Название проекта…</button>
             <button type="button" data-action="open-variables">Переменные…</button>
-            <hr>
+          </div>
+        </div>
+        <div class="menu-item" data-menu="file">
+          <button type="button" class="menu-btn">Файл</button>
+          <div class="menu-dropdown" hidden>
             <button type="button" data-action="export-css">Экспортировать CSS</button>
             <button type="button" data-action="copy-css">Копировать CSS</button>
             <hr>
             <button type="button" data-action="import-css">Импортировать CSS…</button>
+            <hr>
+            <button type="button" data-action="print-preview">Печать / PDF</button>
           </div>
         </div>
         <div class="menu-item" data-menu="edit">
@@ -59,7 +68,8 @@
 
     <main class="workspace">
       <aside class="panel panel-left">
-        <div class="panel-title">Категории элементов</div>
+        <div class="panel-title"><span>Категории элементов</span></div>
+        <input type="text" id="search-categories" class="panel-search" placeholder="Поиск категорий…">
         <div id="element-tree">
           <div class="empty">Категории появятся на следующем этапе</div>
         </div>
@@ -78,6 +88,12 @@
             <option value="focus">:focus</option>
           </select>
 
+          <div class="bg-toggle" role="group" aria-label="Фон превью">
+            <button type="button" data-bg="light" class="active" title="Светлый">☀</button>
+            <button type="button" data-bg="dark" title="Тёмный">☾</button>
+            <button type="button" data-bg="checker" title="Шахматка">▦</button>
+          </div>
+
           <div class="view-toggle" role="group" aria-label="Режим просмотра">
             <button type="button" data-view="preview" class="active">Превью</button>
             <button type="button" data-view="code">CSS-код</button>
@@ -94,7 +110,14 @@
       </section>
 
       <aside class="panel panel-right">
-        <div class="panel-title">Свойства CSS</div>
+        <div class="panel-title">
+          <span>Свойства CSS</span>
+          <div class="panel-title-actions">
+            <button type="button" class="panel-title-btn" id="btn-collapse-all" title="Свернуть всё">−</button>
+            <button type="button" class="panel-title-btn" id="btn-expand-all" title="Развернуть всё">+</button>
+          </div>
+        </div>
+        <input type="text" id="search-properties" class="panel-search" placeholder="Поиск свойств…">
         <div id="property-list">
           <div class="empty">Свойства появятся на следующем этапе</div>
         </div>
